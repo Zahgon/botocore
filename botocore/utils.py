@@ -932,7 +932,7 @@ def percent_encode(input_str, safe=SAFE_CHARS):
     first.
     """
     # If its not a binary or text string, make it a text string.
-    if not isinstance(input_str, (bytes, str)):
+    if not isinstance(input_str, bytes | str):
         input_str = str(input_str)
     # If it's not bytes, make it bytes by UTF-8 encoding it.
     if not isinstance(input_str, bytes):
@@ -958,7 +958,7 @@ def _epoch_seconds_to_datetime(value, tzinfo):
 
 def _parse_timestamp_with_tzinfo(value, tzinfo):
     """Parse timestamp with pluggable tzinfo options."""
-    if isinstance(value, (int, float)):
+    if isinstance(value, int | float):
         # Possibly an epoch time.
         return datetime.datetime.fromtimestamp(value, tzinfo())
     else:
@@ -3269,7 +3269,7 @@ def get_encoding_from_headers(headers, default='ISO-8859-1'):
 
 def calculate_md5(body, **kwargs):
     """This function has been deprecated, but is kept for backwards compatibility."""
-    if isinstance(body, (bytes, bytearray)):
+    if isinstance(body, bytes | bytearray):
         binary_md5 = _calculate_md5_from_bytes(body)
     else:
         binary_md5 = _calculate_md5_from_file(body)

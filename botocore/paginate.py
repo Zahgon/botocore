@@ -398,7 +398,7 @@ class PageIterator:
         # and only return the truncated amount.
         starting_truncation = self._parse_starting_token()[1]
         all_data = primary_result_key.search(parsed)
-        if isinstance(all_data, (list, str)):
+        if isinstance(all_data, list | str):
             data = all_data[starting_truncation:]
         else:
             data = None
@@ -414,7 +414,7 @@ class PageIterator:
                 empty_value = []
             elif isinstance(sample, str):
                 empty_value = ''
-            elif isinstance(sample, (int, float)):
+            elif isinstance(sample, int | float):
                 # Even though we may be resuming from a truncated page, we
                 # still start from the actual numeric secondary result. For
                 # DynamoDB's Count/ScannedCount, this will still show how many
@@ -519,7 +519,7 @@ class PageIterator:
                 # Now both result_value and existing_value contain something
                 if isinstance(result_value, list):
                     existing_value.extend(result_value)
-                elif isinstance(result_value, (int, float, str)):
+                elif isinstance(result_value, int | float | str):
                     # Modify the existing result with the sum or concatenation
                     set_value_from_jmespath(
                         complete_result,

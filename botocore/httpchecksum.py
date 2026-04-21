@@ -71,7 +71,7 @@ class BaseChecksum:
         fileobj.seek(start_position)
 
     def handle(self, body):
-        if isinstance(body, (bytes, bytearray)):
+        if isinstance(body, bytes | bytearray):
             self.update(body)
         else:
             self._handle_fileobj(body)
@@ -489,7 +489,7 @@ def _apply_request_trailer_checksum(request):
             "Removing the Content-Length header since 'chunked' is specified for Transfer-Encoding."
         )
 
-    if isinstance(body, (bytes, bytearray)):
+    if isinstance(body, bytes | bytearray):
         body = io.BytesIO(body)
 
     request["body"] = AwsChunkedWrapper(

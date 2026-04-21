@@ -908,7 +908,7 @@ class BaseCBORParser(ResponseParser):
             )
 
     def _parse_datetime(self, value):
-        if isinstance(value, (int, float)):
+        if isinstance(value, int | float):
             return self._timestamp_parser(value)
         else:
             raise ResponseParserError(

@@ -558,7 +558,7 @@ class CBORSerializer(Serializer):
     def _serialize_type_blob(self, serialized, value, shape, key):
         if isinstance(value, str):
             value = value.encode('utf-8')
-        elif not isinstance(value, (bytes, bytearray)):
+        elif not isinstance(value, bytes | bytearray):
             # We support file-like objects for blobs; these already have been
             # validated to ensure they have a read method
             value = value.read()

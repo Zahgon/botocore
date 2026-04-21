@@ -315,7 +315,7 @@ class URLLib3Session:
         }
         if timeout is None:
             timeout = DEFAULT_TIMEOUT
-        if not isinstance(timeout, (int, float)):
+        if not isinstance(timeout, int | float):
             timeout = Timeout(connect=timeout[0], read=timeout[1])
 
         self._cert_file = None

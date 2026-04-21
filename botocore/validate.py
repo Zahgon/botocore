@@ -258,7 +258,7 @@ class ParamValidator:
                 self._validate_document(
                     entity, shape, errors, f'{name}[{index}]'
                 )
-        elif not isinstance(params, ((str,), int, bool, float)):
+        elif not isinstance(params, str | int | bool | float):
             valid_types = (str, int, bool, float, list, dict)
             valid_type_names = [str(t) for t in valid_types]
             errors.report(
@@ -361,7 +361,7 @@ class ParamValidator:
         range_check(name, param, shape, 'invalid range', errors)
 
     def _validate_blob(self, param, shape, errors, name):
-        if isinstance(param, (bytes, bytearray, str)):
+        if isinstance(param, bytes | bytearray | str):
             return
         elif hasattr(param, 'read'):
             # File like objects are also allowed for blob types.
