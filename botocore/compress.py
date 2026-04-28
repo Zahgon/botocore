@@ -89,32 +89,11 @@ def _get_body_size(body):
 
 
 def _gzip_compress_body(body):
-    register_feature_id('GZIP_REQUEST_COMPRESSION')
-    if isinstance(body, str):
-        return gzip_compress(body.encode('utf-8'))
-    elif isinstance(body, (bytes, bytearray)):
-        return gzip_compress(body)
-    elif hasattr(body, 'read'):
-        if hasattr(body, 'seek') and hasattr(body, 'tell'):
-            current_position = body.tell()
-            compressed_obj = _gzip_compress_fileobj(body)
-            body.seek(current_position)
-            return compressed_obj
-        return _gzip_compress_fileobj(body)
+    pass
 
 
 def _gzip_compress_fileobj(body):
-    compressed_obj = io.BytesIO()
-    with GzipFile(fileobj=compressed_obj, mode='wb') as gz:
-        while True:
-            chunk = body.read(8192)
-            if not chunk:
-                break
-            if isinstance(chunk, str):
-                chunk = chunk.encode('utf-8')
-            gz.write(chunk)
-    compressed_obj.seek(0)
-    return compressed_obj
+    pass
 
 
 def _set_compression_header(headers, encoding):

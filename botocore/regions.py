@@ -137,19 +137,10 @@ class EndpointResolver(BaseEndpointResolver):
         self.uses_builtin_data = uses_builtin_data
 
     def get_service_endpoints_data(self, service_name, partition_name='aws'):
-        for partition in self._endpoint_data['partitions']:
-            if partition['partition'] != partition_name:
-                continue
-            services = partition['services']
-            if service_name not in services:
-                continue
-            return services[service_name]['endpoints']
+        pass
 
     def get_available_partitions(self):
-        result = []
-        for partition in self._endpoint_data['partitions']:
-            result.append(partition['partition'])
-        return result
+        pass
 
     def get_available_endpoints(
         self,
@@ -182,17 +173,7 @@ class EndpointResolver(BaseEndpointResolver):
     def get_partition_dns_suffix(
         self, partition_name, endpoint_variant_tags=None
     ):
-        for partition in self._endpoint_data['partitions']:
-            if partition['partition'] == partition_name:
-                if endpoint_variant_tags:
-                    variant = self._retrieve_variant_data(
-                        partition.get('defaults'), endpoint_variant_tags
-                    )
-                    if variant and 'dnsSuffix' in variant:
-                        return variant['dnsSuffix']
-                else:
-                    return partition['dnsSuffix']
-        return None
+        pass
 
     def construct_endpoint(
         self,
@@ -245,13 +226,7 @@ class EndpointResolver(BaseEndpointResolver):
                 return result
 
     def get_partition_for_region(self, region_name):
-        for partition in self._endpoint_data['partitions']:
-            if self._region_match(partition, region_name):
-                return partition['partition']
-        raise UnknownRegionError(
-            region_name=region_name,
-            error_msg='No partition found for provided region_name.',
-        )
+        pass
 
     def _endpoint_for_partition(
         self,

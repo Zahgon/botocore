@@ -717,10 +717,7 @@ class ClientArgsCreator:
         return min_size
 
     def _ensure_boolean(self, val):
-        if isinstance(val, bool):
-            return val
-        else:
-            return val.lower() == 'true'
+        pass
 
     def _build_endpoint_resolver(
         self,

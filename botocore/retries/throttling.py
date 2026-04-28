@@ -21,24 +21,17 @@ class CubicCalculator:
         self._last_fail = start_time
 
     def _calculate_zero_point(self):
-        scaled_value = (self._w_max * (1 - self._beta)) / self._scale_constant
-        k = scaled_value ** (1 / 3.0)
-        return k
+        pass
 
     def success_received(self, timestamp):
-        dt = timestamp - self._last_fail
-        new_rate = self._scale_constant * (dt - self._k) ** 3 + self._w_max
-        return new_rate
+        pass
 
     def error_received(self, current_rate, timestamp):
         # Consider not having this be the current measured rate.
 
         # We have a new max rate, which is the current rate we were sending
         # at when we received an error response.
-        self._w_max = current_rate
-        self._k = self._calculate_zero_point()
-        self._last_fail = timestamp
-        return current_rate * self._beta
+        pass
 
     def get_params_snapshot(self):
         """Return a read-only object of the current cubic parameters.
@@ -50,6 +43,4 @@ class CubicCalculator:
         New parameters may be added to this object in the future.
 
         """
-        return CubicParams(
-            w_max=self._w_max, k=self._k, last_fail=self._last_fail
-        )
+        pass

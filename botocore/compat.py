@@ -102,10 +102,7 @@ def filter_ssl_warnings():
 
 @classmethod
 def from_dict(cls, d):
-    new_instance = cls()
-    for key, value in d.items():
-        new_instance[key] = value
-    return new_instance
+    pass
 
 
 @classmethod
@@ -124,8 +121,7 @@ def copy_kwargs(kwargs):
     """
     This used to be a compat shim for 2.6 but is now just an alias.
     """
-    copy_kwargs = copy.copy(kwargs)
-    return copy_kwargs
+    pass
 
 
 def total_seconds(delta):

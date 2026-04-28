@@ -161,7 +161,7 @@ class RuleSetStandardLibrary:
         :type value: Any
         :rytpe: bool
         """
-        return value is not None
+        pass
 
     def get_attr(self, value, path):
         """Find an attribute within a value given a path string. The path can contain
@@ -173,28 +173,13 @@ class RuleSetStandardLibrary:
         :type path: str
         :rtype: Any
         """
-        for part in path.split("."):
-            match = GET_ATTR_RE.search(part)
-            if match is not None:
-                name, index = match.groups()
-                index = int(index)
-                if name:
-                    value = value.get(name)
-                if value is None or index >= len(value):
-                    return None
-                return value[index]
-            else:
-                value = value[part]
-        return value
+        pass
 
     def format_partition_output(self, partition):
-        output = partition["outputs"]
-        output["name"] = partition["id"]
-        return output
+        pass
 
     def is_partition_match(self, region, partition):
-        matches_regex = re.match(partition["regionRegex"], region) is not None
-        return region in partition["regions"] or matches_regex
+        pass
 
     def aws_partition(self, value):
         """Match a region string to an AWS partition.
@@ -202,16 +187,7 @@ class RuleSetStandardLibrary:
         :type value: str
         :rtype: dict
         """
-        partitions = self.partitions_data['partitions']
-
-        if value is not None:
-            for partition in partitions:
-                if self.is_partition_match(value, partition):
-                    return self.format_partition_output(partition)
-
-        # return the default partition if no matches were found
-        aws_partition = partitions[0]
-        return self.format_partition_output(aws_partition)
+        pass
 
     def aws_parse_arn(self, value):
         """Parse and validate string for ARN components.
@@ -219,26 +195,7 @@ class RuleSetStandardLibrary:
         :type value: str
         :rtype: dict
         """
-        if value is None or not value.startswith("arn:"):
-            return None
-
-        try:
-            arn_dict = ARN_PARSER.parse_arn(value)
-        except InvalidArnException:
-            return None
-
-        # partition, resource, and service are required
-        if not all(
-            (arn_dict["partition"], arn_dict["service"], arn_dict["resource"])
-        ):
-            return None
-
-        arn_dict["accountId"] = arn_dict.pop("account")
-
-        resource = arn_dict.pop("resource")
-        arn_dict["resourceId"] = resource.replace(":", "/").split("/")
-
-        return arn_dict
+        pass
 
     def is_valid_host_label(self, value, allow_subdomains):
         """Evaluates whether a value is a valid host label per
@@ -249,16 +206,7 @@ class RuleSetStandardLibrary:
         :type allow_subdomains: bool
         :rtype: bool
         """
-        if value is None or allow_subdomains is False and value.count(".") > 0:
-            return False
-
-        if allow_subdomains is True:
-            return all(
-                self.is_valid_host_label(label, False)
-                for label in value.split(".")
-            )
-
-        return VALID_HOST_LABEL_RE.match(value) is not None
+        pass
 
     def string_equals(self, value1, value2):
         """Evaluates two string values for equality.
@@ -267,10 +215,7 @@ class RuleSetStandardLibrary:
         :type value2: str
         :rtype: bool
         """
-        if not all(isinstance(val, str) for val in (value1, value2)):
-            msg = f"Both values must be strings, not {type(value1)} and {type(value2)}."
-            raise EndpointResolutionError(msg=msg)
-        return value1 == value2
+        pass
 
     def uri_encode(self, value):
         """Perform percent-encoding on an input string.
@@ -278,10 +223,7 @@ class RuleSetStandardLibrary:
         :type value: str
         :rytpe: str
         """
-        if value is None:
-            return None
-
-        return percent_encode(value)
+        pass
 
     def parse_url(self, value):
         """Parse a URL string into components.
@@ -327,10 +269,7 @@ class RuleSetStandardLibrary:
         :type value2: bool
         :rtype: bool
         """
-        if not all(isinstance(val, bool) for val in (value1, value2)):
-            msg = f"Both arguments must be bools, not {type(value1)} and {type(value2)}."
-            raise EndpointResolutionError(msg=msg)
-        return value1 is value2
+        pass
 
     def is_ascii(self, value):
         """Evaluates if a string only contains ASCII characters.
@@ -338,11 +277,7 @@ class RuleSetStandardLibrary:
         :type value: str
         :rtype: bool
         """
-        try:
-            value.encode("ascii")
-            return True
-        except UnicodeEncodeError:
-            return False
+        pass
 
     def substring(self, value, start, stop, reverse):
         """Computes a substring given the start index and end index. If `reverse` is
@@ -354,18 +289,7 @@ class RuleSetStandardLibrary:
         :type reverse: bool
         :rtype: str
         """
-        if not isinstance(value, str):
-            msg = f"Input must be a string, not {type(value)}."
-            raise EndpointResolutionError(msg=msg)
-        if start >= stop or len(value) < stop or not self.is_ascii(value):
-            return None
-
-        if reverse is True:
-            r_start = len(value) - stop
-            r_stop = len(value) - start
-            return value[r_start:r_stop]
-
-        return value[start:stop]
+        pass
 
     def _not(self, value):
         """A function implementation of the logical operator `not`.
@@ -373,7 +297,7 @@ class RuleSetStandardLibrary:
         :type value: Any
         :rtype: bool
         """
-        return not value
+        pass
 
     def aws_is_virtual_hostable_s3_bucket(self, value, allow_subdomains):
         """Evaluates whether a value is a valid bucket name for virtual host
@@ -390,17 +314,7 @@ class RuleSetStandardLibrary:
         :type allow_subdomains: bool
         :rtype: bool
         """
-        if (
-            value is None
-            or len(value) < 3
-            or value.lower() != value
-            or IPV4_RE.match(value) is not None
-        ):
-            return False
-
-        return self.is_valid_host_label(
-            value, allow_subdomains=allow_subdomains
-        )
+        pass
 
 
 # maintains backwards compatibility as `Library` was misspelled
@@ -560,16 +474,7 @@ class RuleCreator:
 
         :rtype: TreeRule/EndpointRule/ErrorRule
         """
-        rule_type = kwargs.pop("type")
-        try:
-            rule_class = getattr(cls, rule_type)
-        except AttributeError:
-            raise EndpointResolutionError(
-                msg=f"Unknown rule type: {rule_type}. A rule must "
-                "be of type tree, endpoint or error."
-            )
-        else:
-            return rule_class(**kwargs)
+        pass
 
 
 class ParameterType(Enum):
@@ -661,18 +566,7 @@ class RuleSet:
         self.documentation = documentation
 
     def _ingest_parameter_spec(self, parameters):
-        return {
-            name: ParameterDefinition(
-                name,
-                spec["type"],
-                spec.get("documentation"),
-                spec.get("builtIn"),
-                spec.get("default"),
-                spec.get("required"),
-                spec.get("deprecated"),
-            )
-            for name, spec in parameters.items()
-        }
+        pass
 
     def process_input_parameters(self, input_params):
         """Process each input parameter against its spec.

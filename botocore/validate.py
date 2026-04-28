@@ -49,42 +49,13 @@ def validate_parameters(params, shape):
 
 def type_check(valid_types):
     def _create_type_check_guard(func):
-        def _on_passes_type_check(self, param, shape, errors, name):
-            if _type_check(param, errors, name):
-                return func(self, param, shape, errors, name)
-
-        def _type_check(param, errors, name):
-            if not isinstance(param, valid_types):
-                valid_type_names = [str(t) for t in valid_types]
-                errors.report(
-                    name,
-                    'invalid type',
-                    param=param,
-                    valid_types=valid_type_names,
-                )
-                return False
-            return True
-
-        return _on_passes_type_check
+        pass
 
     return _create_type_check_guard
 
 
 def range_check(name, value, shape, error_type, errors):
-    failed = False
-    min_allowed = float('-inf')
-    if 'min' in shape.metadata:
-        min_allowed = shape.metadata['min']
-        if value < min_allowed:
-            failed = True
-    elif hasattr(shape, 'serialization'):
-        # Members that can be bound to the host have an implicit min of 1
-        if shape.serialization.get('hostLabel'):
-            min_allowed = 1
-            if value < min_allowed:
-                failed = True
-    if failed:
-        errors.report(name, error_type, param=value, min_allowed=min_allowed)
+    pass
 
 
 class ValidationErrors:
@@ -203,7 +174,7 @@ class ParamValidator:
 
     def _shape_has_constraints(self, shape):
         """Whether the shape has validated constraints beyond type checking."""
-        return bool(self.VALIDATED_METADATA_ATTRS & set(shape.metadata.keys()))
+        pass
 
     def validate(self, params, shape):
         """Validate parameters against a shape model.
@@ -241,74 +212,14 @@ class ParamValidator:
     def _validate_jsonvalue_string(self, params, shape, errors, name):
         # Check to see if a value marked as a jsonvalue can be dumped to
         # a json string.
-        try:
-            json.dumps(params)
-        except (ValueError, TypeError) as e:
-            errors.report(name, 'unable to encode to json', type_error=e)
+        pass
 
     def _validate_document(self, params, shape, errors, name):
-        if params is None:
-            return
-
-        if isinstance(params, dict):
-            for key in params:
-                self._validate_document(params[key], shape, errors, key)
-        elif isinstance(params, list):
-            for index, entity in enumerate(params):
-                self._validate_document(
-                    entity, shape, errors, f'{name}[{index}]'
-                )
-        elif not isinstance(params, ((str,), int, bool, float)):
-            valid_types = (str, int, bool, float, list, dict)
-            valid_type_names = [str(t) for t in valid_types]
-            errors.report(
-                name,
-                'invalid type for document',
-                param=params,
-                param_type=type(params),
-                valid_types=valid_type_names,
-            )
+        pass
 
     @type_check(valid_types=CONTAINER_TYPES['structure'])
     def _validate_structure(self, params, shape, errors, name):
-        if shape.is_tagged_union:
-            if len(params) == 0:
-                errors.report(name, 'empty input', members=shape.members)
-            elif len(params) > 1:
-                errors.report(
-                    name, 'more than one input', members=shape.members
-                )
-
-        # Validate required fields.
-        for required_member in shape.metadata.get('required', []):
-            if required_member not in params:
-                errors.report(
-                    name,
-                    'missing required field',
-                    required_name=required_member,
-                    user_params=params,
-                )
-        members = shape.members
-        known_params = []
-        # Validate known params.
-        for param in params:
-            if param not in members:
-                errors.report(
-                    name,
-                    'unknown field',
-                    unknown_param=param,
-                    valid_names=list(members),
-                )
-            else:
-                known_params.append(param)
-        # Validate structure members.
-        for param in known_params:
-            self._validate(
-                params[param],
-                shape.members[param],
-                errors,
-                f'{name}.{param}',
-            )
+        pass
 
     @type_check(valid_types=SCALAR_TYPES['string'])
     def _validate_string(self, param, shape, errors, name):
@@ -320,59 +231,22 @@ class ParamValidator:
         #   "min":1,
         #   "max":256
         #  }
-        range_check(name, len(param), shape, 'invalid length', errors)
+        pass
 
     @type_check(valid_types=CONTAINER_TYPES['list'])
     def _validate_list(self, param, shape, errors, name):
-        member_shape = shape.member
-        range_check(name, len(param), shape, 'invalid length', errors)
-
-        # If a list member does not have validation constraints, we will only check the type
-        member_type = member_shape.type_name
-        if (
-            member_type in self.SCALAR_TYPES
-            and not self._shape_has_constraints(member_shape)
-        ):
-            valid_types = self.SCALAR_TYPES[member_type]
-            for i, item in enumerate(param):
-                if not isinstance(item, valid_types):
-                    valid_type_names = [str(t) for t in valid_types]
-                    errors.report(
-                        f'{name}[{i}]',
-                        'invalid type',
-                        param=item,
-                        valid_types=valid_type_names,
-                    )
-            return
-
-        for i, item in enumerate(param):
-            self._validate(item, member_shape, errors, f'{name}[{i}]')
+        pass
 
     @type_check(valid_types=CONTAINER_TYPES['map'])
     def _validate_map(self, param, shape, errors, name):
-        key_shape = shape.key
-        value_shape = shape.value
-        for key, value in param.items():
-            self._validate(key, key_shape, errors, f"{name} (key: {key})")
-            self._validate(value, value_shape, errors, f'{name}.{key}')
+        pass
 
     @type_check(valid_types=SCALAR_TYPES['integer'])
     def _validate_integer(self, param, shape, errors, name):
-        range_check(name, param, shape, 'invalid range', errors)
+        pass
 
     def _validate_blob(self, param, shape, errors, name):
-        if isinstance(param, (bytes, bytearray, str)):
-            return
-        elif hasattr(param, 'read'):
-            # File like objects are also allowed for blob types.
-            return
-        else:
-            errors.report(
-                name,
-                'invalid type',
-                param=param,
-                valid_types=[str(bytes), str(bytearray), 'file-like object'],
-            )
+        pass
 
     @type_check(valid_types=SCALAR_TYPES['boolean'])
     def _validate_boolean(self, param, shape, errors, name):
@@ -380,33 +254,22 @@ class ParamValidator:
 
     @type_check(valid_types=SCALAR_TYPES['double'])
     def _validate_double(self, param, shape, errors, name):
-        range_check(name, param, shape, 'invalid range', errors)
+        pass
 
     _validate_float = _validate_double
 
     @type_check(valid_types=SCALAR_TYPES['long'])
     def _validate_long(self, param, shape, errors, name):
-        range_check(name, param, shape, 'invalid range', errors)
+        pass
 
     def _validate_timestamp(self, param, shape, errors, name):
         # We don't use @type_check because datetimes are a bit
         # more flexible.  You can either provide a datetime
         # object, or a string that parses to a datetime.
-        is_valid_type = self._type_check_datetime(param)
-        if not is_valid_type:
-            valid_type_names = [str(datetime), 'timestamp-string']
-            errors.report(
-                name, 'invalid type', param=param, valid_types=valid_type_names
-            )
+        pass
 
     def _type_check_datetime(self, value):
-        try:
-            parse_to_aware_datetime(value)
-            return True
-        except (TypeError, ValueError, AttributeError):
-            # Yes, dateutil can sometimes raise an AttributeError
-            # when parsing timestamps.
-            return False
+        pass
 
 
 class ParamValidationDecorator:

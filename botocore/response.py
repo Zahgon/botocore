@@ -84,10 +84,7 @@ class StreamingBody(IOBase):
             raise
 
     def readable(self):
-        try:
-            return self._raw_stream.readable()
-        except AttributeError:
-            return False
+        pass
 
     def read(self, amt=None):
         """Read at most amt bytes from the stream.
@@ -111,22 +108,10 @@ class StreamingBody(IOBase):
 
     def readinto(self, b):
         """Read bytes into a pre-allocated, writable bytes-like object b, and return the number of bytes read."""
-        try:
-            amount_read = self._raw_stream.readinto(b)
-        except URLLib3ReadTimeoutError as e:
-            # TODO: the url will be None as urllib3 isn't setting it yet
-            raise ReadTimeoutError(endpoint_url=e.url, error=e)
-        except URLLib3ProtocolError as e:
-            raise ResponseStreamingError(error=e)
-        self._amount_read += amount_read
-        if amount_read == 0 and len(b) > 0:
-            # If the server sends empty contents then we know we need to verify
-            # the content length.
-            self._verify_content_length()
-        return amount_read
+        pass
 
     def readlines(self):
-        return self._raw_stream.readlines()
+        pass
 
     def __iter__(self):
         """Return an iterator to yield 1k chunks from the raw stream."""
@@ -153,24 +138,13 @@ class StreamingBody(IOBase):
         This is achieved by reading chunk of bytes (of size chunk_size) at a
         time from the raw stream, and then yielding lines from there.
         """
-        pending = b''
-        for chunk in self.iter_chunks(chunk_size):
-            lines = (pending + chunk).splitlines(True)
-            for line in lines[:-1]:
-                yield line.splitlines(keepends)[0]
-            pending = lines[-1]
-        if pending:
-            yield pending.splitlines(keepends)[0]
+        pass
 
     def iter_chunks(self, chunk_size=_DEFAULT_CHUNK_SIZE):
         """Return an iterator to yield chunks of chunk_size bytes from the raw
         stream.
         """
-        while True:
-            current_chunk = self.read(chunk_size)
-            if current_chunk == b"":
-                break
-            yield current_chunk
+        pass
 
     def _verify_content_length(self):
         # See: https://github.com/kennethreitz/requests/issues/1855
@@ -193,24 +167,4 @@ class StreamingBody(IOBase):
 
 
 def get_response(operation_model, http_response):
-    protocol = operation_model.service_model.resolved_protocol
-    response_dict = {
-        'headers': http_response.headers,
-        'status_code': http_response.status_code,
-    }
-    # TODO: Unfortunately, we have to have error logic here.
-    # If it looks like an error, in the streaming response case we
-    # need to actually grab the contents.
-    if response_dict['status_code'] >= 300:
-        response_dict['body'] = http_response.content
-    elif operation_model.has_streaming_output:
-        response_dict['body'] = StreamingBody(
-            http_response.raw, response_dict['headers'].get('content-length')
-        )
-    else:
-        response_dict['body'] = http_response.content
-
-    parser = parsers.create_parser(protocol)
-    return http_response, parser.parse(
-        response_dict, operation_model.output_shape
-    )
+    pass

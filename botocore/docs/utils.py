@@ -137,19 +137,7 @@ class AutoPopulatedParam:
         parameter from the example, and add a snippet about the parameter
         being autopopulated in the description.
         """
-        if event_name.startswith('docs.request-params'):
-            if self.name in section.available_sections:
-                section = section.get_section(self.name)
-                if 'is-required' in section.available_sections:
-                    section.delete_section('is-required')
-                description_section = section.get_section(
-                    'param-documentation'
-                )
-                description_section.writeln(self.param_description)
-        elif event_name.startswith('docs.request-example'):
-            section = section.get_section('structure-value')
-            if self.name in section.available_sections:
-                section.delete_section(self.name)
+        pass
 
 
 class HideParamFromOperations:
@@ -182,13 +170,7 @@ class HideParamFromOperations:
             self._example_events.add(example_template % (service_name, name))
 
     def hide_param(self, event_name, section, **kwargs):
-        if event_name in self._example_events:
-            # Modify the structure value for example events.
-            section = section.get_section('structure-value')
-        elif event_name not in self._params_events:
-            return
-        if self._parameter_name in section.available_sections:
-            section.delete_section(self._parameter_name)
+        pass
 
 
 class AppendParamDocumentation:
@@ -199,10 +181,7 @@ class AppendParamDocumentation:
         self._doc_string = doc_string
 
     def append_documentation(self, event_name, section, **kwargs):
-        if self._parameter_name in section.available_sections:
-            section = section.get_section(self._parameter_name)
-            description_section = section.get_section('param-documentation')
-            description_section.writeln(self._doc_string)
+        pass
 
 
 _CONTROLS = {
@@ -218,7 +197,7 @@ _ESCAPE_CONTROLS_RE = re.compile('|'.join(map(re.escape, _CONTROLS)))
 
 # Based on the match get the appropriate replacement from CONTROLS
 def _CONTROLS_MATCH_HANDLER(match):
-    return _CONTROLS[match.group(0)]
+    pass
 
 
 def escape_controls(value):

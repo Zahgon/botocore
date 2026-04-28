@@ -70,7 +70,7 @@ class ServiceDocumenter:
         )
 
     def table_of_contents(self, section):
-        section.style.table_of_contents(title='Table of Contents', depth=2)
+        pass
 
     def client_api(self, section):
         examples = None

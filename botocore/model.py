@@ -156,15 +156,7 @@ class Shape:
         :return: Serialization information about the shape.
 
         """
-        model = self._shape_model
-        serialization = {}
-        for attr in self.SERIALIZED_ATTRS:
-            if attr in self._shape_model:
-                serialization[attr] = model[attr]
-        # For consistency, locationName is renamed to just 'name'.
-        if 'locationName' in serialization:
-            serialization['name'] = serialization.pop('locationName')
-        return serialization
+        pass
 
     @CachedProperty
     def metadata(self):
@@ -189,12 +181,7 @@ class Shape:
         :return: Metadata about the shape.
 
         """
-        model = self._shape_model
-        metadata = {}
-        for attr in self.METADATA_ATTRS:
-            if attr in self._shape_model:
-                metadata[attr] = model[attr]
-        return metadata
+        pass
 
     @CachedProperty
     def required_members(self):
@@ -205,81 +192,61 @@ class Shape:
         are no required members an empty list is returned.
 
         """
-        return self.metadata.get('required', [])
+        pass
 
     def _resolve_shape_ref(self, shape_ref):
-        return self._shape_resolver.resolve_shape_ref(shape_ref)
+        pass
 
     def __repr__(self):
         return f"<{self.__class__.__name__}({self.name})>"
 
     @property
     def event_stream_name(self):
-        return None
+        pass
 
 
 class StructureShape(Shape):
     @CachedProperty
     def members(self):
-        members = self._shape_model.get('members', self.MAP_TYPE())
-        # The members dict looks like:
-        #    'members': {
-        #        'MemberName': {'shape': 'shapeName'},
-        #        'MemberName2': {'shape': 'shapeName'},
-        #    }
-        # We return a dict of member name to Shape object.
-        shape_members = self.MAP_TYPE()
-        for name, shape_ref in members.items():
-            shape_members[name] = self._resolve_shape_ref(shape_ref)
-        return shape_members
+        pass
 
     @CachedProperty
     def event_stream_name(self):
-        for member_name, member in self.members.items():
-            if member.serialization.get('eventstream'):
-                return member_name
-        return None
+        pass
 
     @CachedProperty
     def error_code(self):
-        if not self.metadata.get('exception', False):
-            return None
-        error_metadata = self.metadata.get("error", {})
-        code = error_metadata.get("code")
-        if code:
-            return code
-        # Use the exception name if there is no explicit code modeled
-        return self.name
+        pass
 
     @CachedProperty
     def is_document_type(self):
-        return self.metadata.get('document', False)
+        pass
 
     @CachedProperty
     def is_tagged_union(self):
-        return self.metadata.get('union', False)
+        pass
 
 
 class ListShape(Shape):
     @CachedProperty
     def member(self):
-        return self._resolve_shape_ref(self._shape_model['member'])
+        pass
 
 
 class MapShape(Shape):
     @CachedProperty
     def key(self):
-        return self._resolve_shape_ref(self._shape_model['key'])
+        pass
 
     @CachedProperty
     def value(self):
-        return self._resolve_shape_ref(self._shape_model['value'])
+        pass
 
 
 class StringShape(Shape):
     @CachedProperty
     def enum(self):
-        return self.metadata.get('enum', [])
+        pass
 
 
 class StaticContextParameter(NamedTuple):
@@ -337,36 +304,25 @@ class ServiceModel:
         self._instance_cache = {}
 
     def shape_for(self, shape_name, member_traits=None):
-        return self._shape_resolver.get_shape_by_name(
-            shape_name, member_traits
-        )
+        pass
 
     def shape_for_error_code(self, error_code):
         return self._error_code_cache.get(error_code, None)
 
     @CachedProperty
     def _error_code_cache(self):
-        error_code_cache = {}
-        for error_shape in self.error_shapes:
-            code = error_shape.error_code
-            error_code_cache[code] = error_shape
-        return error_code_cache
+        pass
 
     def resolve_shape_ref(self, shape_ref):
-        return self._shape_resolver.resolve_shape_ref(shape_ref)
+        pass
 
     @CachedProperty
     def shape_names(self):
-        return list(self._service_description.get('shapes', {}))
+        pass
 
     @CachedProperty
     def error_shapes(self):
-        error_shapes = []
-        for shape_name in self.shape_names:
-            error_shape = self.shape_for(shape_name)
-            if error_shape.metadata.get('exception', False):
-                error_shapes.append(error_shape)
-        return error_shapes
+        pass
 
     @instance_cache
     def operation_model(self, operation_name):
@@ -378,11 +334,11 @@ class ServiceModel:
 
     @CachedProperty
     def documentation(self):
-        return self._service_description.get('documentation', '')
+        pass
 
     @CachedProperty
     def operation_names(self):
-        return list(self._service_description.get('operations', []))
+        pass
 
     @CachedProperty
     def service_name(self):
@@ -396,17 +352,11 @@ class ServiceModel:
         will be raised.
 
         """
-        if self._service_name is not None:
-            return self._service_name
-        else:
-            return self.endpoint_prefix
+        pass
 
     @CachedProperty
     def service_id(self):
-        try:
-            return ServiceId(self._get_metadata_property('serviceId'))
-        except UndefinedModelAttributeError:
-            raise MissingServiceIdError(service_name=self._service_name)
+        pass
 
     @CachedProperty
     def signing_name(self):
@@ -415,100 +365,60 @@ class ServiceModel:
         If the model does not define a signing name, this
         value will be the endpoint prefix defined in the model.
         """
-        signing_name = self.metadata.get('signingName')
-        if signing_name is None:
-            signing_name = self.endpoint_prefix
-        return signing_name
+        pass
 
     @CachedProperty
     def api_version(self):
-        return self._get_metadata_property('apiVersion')
+        pass
 
     @CachedProperty
     def protocol(self):
-        return self._get_metadata_property('protocol')
+        pass
 
     @CachedProperty
     def protocols(self):
-        return self._get_metadata_property('protocols')
+        pass
 
     @CachedProperty
     def resolved_protocol(self):
         # We need to ensure `protocols` exists in the metadata before attempting to
         # access it directly since referencing service_model.protocols directly will
         # raise an UndefinedModelAttributeError if protocols is not defined
-        if self.metadata.get('protocols'):
-            for protocol in PRIORITY_ORDERED_SUPPORTED_PROTOCOLS:
-                if protocol in self.protocols:
-                    return protocol
-            raise UnsupportedServiceProtocolsError(
-                botocore_supported_protocols=PRIORITY_ORDERED_SUPPORTED_PROTOCOLS,
-                service_supported_protocols=self.protocols,
-                service=self.service_name,
-            )
-        # If a service does not have a `protocols` trait, fall back to the legacy
-        # `protocol` trait
-        return self.protocol
+        pass
 
     @CachedProperty
     def endpoint_prefix(self):
-        return self._get_metadata_property('endpointPrefix')
+        pass
 
     @CachedProperty
     def endpoint_discovery_operation(self):
-        for operation in self.operation_names:
-            model = self.operation_model(operation)
-            if model.is_endpoint_discovery_operation:
-                return model
+        pass
 
     @CachedProperty
     def endpoint_discovery_required(self):
-        for operation in self.operation_names:
-            model = self.operation_model(operation)
-            if (
-                model.endpoint_discovery is not None
-                and model.endpoint_discovery.get('required')
-            ):
-                return True
-        return False
+        pass
 
     @CachedProperty
     def client_context_parameters(self):
-        params = self._service_description.get('clientContextParams', {})
-        return [
-            ClientContextParameter(
-                name=param_name,
-                type=param_val['type'],
-                documentation=param_val['documentation'],
-            )
-            for param_name, param_val in params.items()
-        ]
+        pass
 
     def _get_metadata_property(self, name):
-        try:
-            return self.metadata[name]
-        except KeyError:
-            raise UndefinedModelAttributeError(
-                f'"{name}" not defined in the metadata of the model: {self}'
-            )
+        pass
 
     # Signature version is one of the rare properties
     # that can be modified so a CachedProperty is not used here.
 
     @property
     def signature_version(self):
-        if self._signature_version is NOT_SET:
-            signature_version = self.metadata.get('signatureVersion')
-            self._signature_version = signature_version
-        return self._signature_version
+        pass
 
     @signature_version.setter
     def signature_version(self, value):
-        self._signature_version = value
+        pass
 
     @CachedProperty
     def is_query_compatible(self):
-        return 'awsQueryCompatible' in self.metadata
+        pass
 
     def __repr__(self):
         return f'{self.__class__.__name__}({self.service_name})'
@@ -554,10 +464,7 @@ class OperationModel:
 
     @CachedProperty
     def name(self):
-        if self._api_name is not None:
-            return self._api_name
-        else:
-            return self.wire_name
+        pass
 
     @property
     def wire_name(self):
@@ -571,140 +478,100 @@ class OperationModel:
         Any serialization code should use ``wire_name``.
 
         """
-        return self._operation_model.get('name')
+        pass
 
     @property
     def service_model(self):
-        return self._service_model
+        pass
 
     @CachedProperty
     def documentation(self):
-        return self._operation_model.get('documentation', '')
+        pass
 
     @CachedProperty
     def deprecated(self):
-        return self._operation_model.get('deprecated', False)
+        pass
 
     @CachedProperty
     def endpoint_discovery(self):
         # Explicit None default. An empty dictionary for this trait means it is
         # enabled but not required to be used.
-        return self._operation_model.get('endpointdiscovery', None)
+        pass
 
     @CachedProperty
     def is_endpoint_discovery_operation(self):
-        return self._operation_model.get('endpointoperation', False)
+        pass
 
     @CachedProperty
     def input_shape(self):
-        if 'input' not in self._operation_model:
-            # Some operations do not accept any input and do not define an
-            # input shape.
-            return None
-        return self._service_model.resolve_shape_ref(
-            self._operation_model['input']
-        )
+        pass
 
     @CachedProperty
     def output_shape(self):
-        if 'output' not in self._operation_model:
-            # Some operations do not define an output shape,
-            # in which case we return None to indicate the
-            # operation has no expected output.
-            return None
-        return self._service_model.resolve_shape_ref(
-            self._operation_model['output']
-        )
+        pass
 
     @CachedProperty
     def idempotent_members(self):
-        input_shape = self.input_shape
-        if not input_shape:
-            return []
-
-        return [
-            name
-            for (name, shape) in input_shape.members.items()
-            if 'idempotencyToken' in shape.metadata
-            and shape.metadata['idempotencyToken']
-        ]
+        pass
 
     @CachedProperty
     def static_context_parameters(self):
-        params = self._operation_model.get('staticContextParams', {})
-        return [
-            StaticContextParameter(name=name, value=props.get('value'))
-            for name, props in params.items()
-        ]
+        pass
 
     @CachedProperty
     def context_parameters(self):
-        if not self.input_shape:
-            return []
-
-        return [
-            ContextParameter(
-                name=shape.metadata['contextParam']['name'],
-                member_name=name,
-            )
-            for name, shape in self.input_shape.members.items()
-            if 'contextParam' in shape.metadata
-            and 'name' in shape.metadata['contextParam']
-        ]
+        pass
 
     @CachedProperty
     def operation_context_parameters(self):
-        return self._operation_model.get('operationContextParams', [])
+        pass
 
     @CachedProperty
     def request_compression(self):
-        return self._operation_model.get('requestcompression')
+        pass
 
     @CachedProperty
     def auth(self):
-        return self._operation_model.get('auth')
+        pass
 
     @CachedProperty
     def auth_type(self):
-        return self._operation_model.get('authtype')
+        pass
 
     @CachedProperty
     def resolved_auth_type(self):
-        if self.auth:
-            return resolve_auth_type(self.auth)
-        return self.auth_type
+        pass
 
     @CachedProperty
     def unsigned_payload(self):
-        return self._operation_model.get('unsignedPayload')
+        pass
 
     @CachedProperty
     def error_shapes(self):
-        shapes = self._operation_model.get("errors", [])
-        return list(self._service_model.resolve_shape_ref(s) for s in shapes)
+        pass
 
     @CachedProperty
     def endpoint(self):
-        return self._operation_model.get('endpoint')
+        pass
 
     @CachedProperty
     def http_checksum_required(self):
-        return self._operation_model.get('httpChecksumRequired', False)
+        pass
 
     @CachedProperty
     def http_checksum(self):
-        return self._operation_model.get('httpChecksum', {})
+        pass
 
     @CachedProperty
     def has_event_stream_input(self):
-        return self.get_event_stream_input() is not None
+        pass
 
     @CachedProperty
     def has_event_stream_output(self):
-        return self.get_event_stream_output() is not None
+        pass
 
     def get_event_stream_input(self):
-        return self._get_event_stream(self.input_shape)
+        pass
 
     def get_event_stream_output(self):
         return self._get_event_stream(self.output_shape)
@@ -720,11 +587,11 @@ class OperationModel:
 
     @CachedProperty
     def has_streaming_input(self):
-        return self.get_streaming_input() is not None
+        pass
 
     @CachedProperty
     def has_streaming_output(self):
-        return self.get_streaming_output() is not None
+        pass
 
     def get_streaming_input(self):
         return self._get_streaming_body(self.input_shape)
@@ -763,21 +630,7 @@ class ShapeResolver:
         self._shape_cache = {}
 
     def get_shape_by_name(self, shape_name, member_traits=None):
-        try:
-            shape_model = self._shape_map[shape_name]
-        except KeyError:
-            raise NoShapeFoundError(shape_name)
-        try:
-            shape_cls = self.SHAPE_CLASSES.get(shape_model['type'], Shape)
-        except KeyError:
-            raise InvalidShapeError(
-                f"Shape is missing required key 'type': {shape_model}"
-            )
-        if member_traits:
-            shape_model = shape_model.copy()
-            shape_model.update(member_traits)
-        result = shape_cls(shape_name, shape_model, self)
-        return result
+        pass
 
     def resolve_shape_ref(self, shape_ref):
         # A shape_ref is a dict that has a 'shape' key that
@@ -785,20 +638,7 @@ class ShapeResolver:
         # member traits that are then merged over the shape
         # definition.  For example:
         # {"shape": "StringType", "locationName": "Foobar"}
-        if len(shape_ref) == 1 and 'shape' in shape_ref:
-            # It's just a shape ref with no member traits, we can avoid
-            # a .copy().  This is the common case so it's specifically
-            # called out here.
-            return self.get_shape_by_name(shape_ref['shape'])
-        else:
-            member_traits = shape_ref.copy()
-            try:
-                shape_name = member_traits.pop('shape')
-            except KeyError:
-                raise InvalidShapeReferenceError(
-                    f"Invalid model, missing shape reference: {shape_ref}"
-                )
-            return self.get_shape_by_name(shape_name, member_traits)
+        pass
 
 
 class UnresolvableShapeMap:
@@ -880,8 +720,7 @@ class DenormalizedStructureBuilder:
         :return: self
 
         """
-        self._members = members
-        return self
+        pass
 
     def build_model(self):
         """Build the model based on the provided members.
@@ -890,78 +729,28 @@ class DenormalizedStructureBuilder:
         :return: The built StructureShape object.
 
         """
-        shapes = OrderedDict()
-        denormalized = {
-            'type': 'structure',
-            'members': self._members,
-        }
-        self._build_model(denormalized, shapes, self.name)
-        resolver = ShapeResolver(shape_map=shapes)
-        return StructureShape(
-            shape_name=self.name,
-            shape_model=shapes[self.name],
-            shape_resolver=resolver,
-        )
+        pass
 
     def _build_model(self, model, shapes, shape_name):
-        if model['type'] == 'structure':
-            shapes[shape_name] = self._build_structure(model, shapes)
-        elif model['type'] == 'list':
-            shapes[shape_name] = self._build_list(model, shapes)
-        elif model['type'] == 'map':
-            shapes[shape_name] = self._build_map(model, shapes)
-        elif model['type'] in self.SCALAR_TYPES:
-            shapes[shape_name] = self._build_scalar(model)
-        else:
-            raise InvalidShapeError(f"Unknown shape type: {model['type']}")
+        pass
 
     def _build_structure(self, model, shapes):
-        members = OrderedDict()
-        shape = self._build_initial_shape(model)
-        shape['members'] = members
-
-        for name, member_model in model.get('members', OrderedDict()).items():
-            member_shape_name = self._get_shape_name(member_model)
-            members[name] = {'shape': member_shape_name}
-            self._build_model(member_model, shapes, member_shape_name)
-        return shape
+        pass
 
     def _build_list(self, model, shapes):
-        member_shape_name = self._get_shape_name(model)
-        shape = self._build_initial_shape(model)
-        shape['member'] = {'shape': member_shape_name}
-        self._build_model(model['member'], shapes, member_shape_name)
-        return shape
+        pass
 
     def _build_map(self, model, shapes):
-        key_shape_name = self._get_shape_name(model['key'])
-        value_shape_name = self._get_shape_name(model['value'])
-        shape = self._build_initial_shape(model)
-        shape['key'] = {'shape': key_shape_name}
-        shape['value'] = {'shape': value_shape_name}
-        self._build_model(model['key'], shapes, key_shape_name)
-        self._build_model(model['value'], shapes, value_shape_name)
-        return shape
+        pass
 
     def _build_initial_shape(self, model):
-        shape = {
-            'type': model['type'],
-        }
-        if 'documentation' in model:
-            shape['documentation'] = model['documentation']
-        for attr in Shape.METADATA_ATTRS:
-            if attr in model:
-                shape[attr] = model[attr]
-        return shape
+        pass
 
     def _build_scalar(self, model):
-        return self._build_initial_shape(model)
+        pass
 
     def _get_shape_name(self, model):
-        if 'shape_name' in model:
-            return model['shape_name']
-        else:
-            return self._name_generator.new_shape_name(model['type'])
+        pass
 
 
 class ShapeNameGenerator:
@@ -1001,6 +790,4 @@ class ShapeNameGenerator:
         :return: A unique shape name for the given type
 
         """
-        self._name_cache[type_name] += 1
-        current_index = self._name_cache[type_name]
-        return f'{type_name.capitalize()}Type{current_index}'
+        pass

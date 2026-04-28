@@ -33,36 +33,19 @@ class TokenBucket:
 
     @property
     def max_rate(self):
-        return self._fill_rate
+        pass
 
     @max_rate.setter
     def max_rate(self, value):
-        with self._new_fill_rate_condition:
-            # Before we can change the rate we need to fill any pending
-            # tokens we might have based on the current rate.  If we don't
-            # do this it means everything since the last recorded timestamp
-            # will accumulate at the rate we're about to set which isn't
-            # correct.
-            self._refill()
-            self._fill_rate = max(value, self._min_rate)
-            if value >= 1:
-                self._max_capacity = value
-            else:
-                self._max_capacity = 1
-            # If we're scaling down, we also can't have a capacity that's
-            # more than our max_capacity.
-            self._current_capacity = min(
-                self._current_capacity, self._max_capacity
-            )
-            self._new_fill_rate_condition.notify()
+        pass
 
     @property
     def max_capacity(self):
-        return self._max_capacity
+        pass
 
     @property
     def available_capacity(self):
-        return self._current_capacity
+        pass
 
     def acquire(self, amount=1, block=True):
         """Acquire token or return amount of time until next token available.

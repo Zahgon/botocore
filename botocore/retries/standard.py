@@ -81,26 +81,7 @@ class RetryHandler:
 
     def needs_retry(self, **kwargs):
         """Connect as a handler to the needs-retry event."""
-        retry_delay = None
-        context = self._retry_event_adapter.create_retry_context(**kwargs)
-        if self._retry_policy.should_retry(context):
-            # Before we can retry we need to ensure we have sufficient
-            # capacity in our retry quota.
-            if self._retry_quota.acquire_retry_quota(context):
-                retry_delay = self._retry_policy.compute_retry_delay(context)
-                logger.debug(
-                    "Retry needed, retrying request after delay of: %s",
-                    retry_delay,
-                )
-            else:
-                logger.debug(
-                    "Retry needed but retry quota reached, "
-                    "not retrying request."
-                )
-        else:
-            logger.debug("Not retrying request.")
-        self._retry_event_adapter.adapt_retry_response_from_context(context)
-        return retry_delay
+        pass
 
 
 class RetryEventAdapter:
@@ -116,39 +97,11 @@ class RetryEventAdapter:
 
     def create_retry_context(self, **kwargs):
         """Create context based on needs-retry kwargs."""
-        response = kwargs['response']
-        if response is None:
-            # If response is None it means that an exception was raised
-            # because we never received a response from the service.  This
-            # could be something like a ConnectionError we get from our
-            # http layer.
-            http_response = None
-            parsed_response = None
-        else:
-            http_response, parsed_response = response
-        # This provides isolation between the kwargs emitted in the
-        # needs-retry event, and what this module uses to check for
-        # retries.
-        context = RetryContext(
-            attempt_number=kwargs['attempts'],
-            operation_model=kwargs['operation'],
-            http_response=http_response,
-            parsed_response=parsed_response,
-            caught_exception=kwargs['caught_exception'],
-            request_context=kwargs['request_dict']['context'],
-        )
-        return context
+        pass
 
     def adapt_retry_response_from_context(self, context):
         """Modify response back to user back from context."""
-        # This will mutate attributes that are returned back to the end
-        # user.  We do it this way so that all the various retry classes
-        # don't mutate any input parameters from the needs-retry event.
-        metadata = context.get_retry_metadata()
-        if context.parsed_response is not None:
-            context.parsed_response.setdefault('ResponseMetadata', {}).update(
-                metadata
-            )
+        pass
 
 
 # Implementation note: this is meant to encapsulate all the misc stuff
@@ -215,12 +168,7 @@ class RetryContext:
         If we could not find any error codes, ``None`` is returned.
 
         """
-        if self.parsed_response is None:
-            return
-        error = self.parsed_response.get('Error', {})
-        if not isinstance(error, dict):
-            return
-        return error.get('Code')
+        pass
 
     def add_retry_metadata(self, **kwargs):
         """Add key/value pairs to the retry metadata.
@@ -231,10 +179,10 @@ class RetryContext:
         This gets added to the response metadata in the retry handler.
 
         """
-        self._retry_metadata.update(**kwargs)
+        pass
 
     def get_retry_metadata(self):
-        return self._retry_metadata.copy()
+        pass
 
 
 class RetryPolicy:
@@ -243,10 +191,10 @@ class RetryPolicy:
         self._retry_backoff = retry_backoff
 
     def should_retry(self, context):
-        return self._retry_checker.is_retryable(context)
+        pass
 
     def compute_retry_delay(self, context):
-        return self._retry_backoff.delay_amount(context)
+        pass
 
 
 class ExponentialBackoff(BaseRetryBackoff):
@@ -269,13 +217,7 @@ class ExponentialBackoff(BaseRetryBackoff):
         where ``i`` is the request attempt (0 based).
 
         """
-        # The context.attempt_number is a 1-based value, but we have
-        # to calculate the delay based on i based a 0-based value.  We
-        # want the first delay to just be ``rand(0, 1)``.
-        return self._random() * min(
-            (self._base ** (context.attempt_number - 1)),
-            self._max_backoff,
-        )
+        pass
 
 
 class MaxAttemptsChecker(BaseRetryableChecker):
@@ -283,16 +225,7 @@ class MaxAttemptsChecker(BaseRetryableChecker):
         self._max_attempts = max_attempts
 
     def is_retryable(self, context):
-        under_max_attempts = context.attempt_number < self._max_attempts
-        retries_context = context.request_context.get('retries')
-        if retries_context:
-            retries_context['max'] = max(
-                retries_context.get('max', 0), self._max_attempts
-            )
-        if not under_max_attempts:
-            logger.debug("Max attempts of %s reached.", self._max_attempts)
-            context.add_retry_metadata(MaxAttemptsReached=True)
-        return under_max_attempts
+        pass
 
 
 class TransientRetryableChecker(BaseRetryableChecker):
@@ -324,19 +257,7 @@ class TransientRetryableChecker(BaseRetryableChecker):
         self._transient_exception_cls = transient_exception_cls
 
     def is_retryable(self, context):
-        if context.get_error_code() in self._transient_error_codes:
-            return True
-        if context.http_response is not None:
-            if (
-                context.http_response.status_code
-                in self._transient_status_codes
-            ):
-                return True
-        if context.caught_exception is not None:
-            return isinstance(
-                context.caught_exception, self._transient_exception_cls
-            )
-        return False
+        pass
 
 
 class ThrottledRetryableChecker(BaseRetryableChecker):
@@ -367,7 +288,7 @@ class ThrottledRetryableChecker(BaseRetryableChecker):
     def is_retryable(self, context):
         # Only the error code from a parsed service response is used
         # to determine if the response is a throttled response.
-        return context.get_error_code() in self._throttled_error_codes
+        pass
 
 
 class ModeledRetryableChecker(BaseRetryableChecker):
@@ -377,10 +298,7 @@ class ModeledRetryableChecker(BaseRetryableChecker):
         self._error_detector = ModeledRetryErrorDetector()
 
     def is_retryable(self, context):
-        error_code = context.get_error_code()
-        if error_code is None:
-            return False
-        return self._error_detector.detect_error_type(context) is not None
+        pass
 
 
 class ModeledRetryErrorDetector:
@@ -403,21 +321,7 @@ class ModeledRetryErrorDetector:
             * ``None`` - If the error is neither type of error.
 
         """
-        error_code = context.get_error_code()
-        op_model = context.operation_model
-        if op_model is None or not op_model.error_shapes:
-            return
-        for shape in op_model.error_shapes:
-            if shape.metadata.get('retryable') is not None:
-                # Check if this error code matches the shape.  This can
-                # be either by name or by a modeled error code.
-                error_code_to_check = (
-                    shape.metadata.get('error', {}).get('code') or shape.name
-                )
-                if error_code == error_code_to_check:
-                    if shape.metadata['retryable'].get('throttling'):
-                        return self.THROTTLING_ERROR
-                    return self.TRANSIENT_ERROR
+        pass
 
 
 class ThrottlingErrorDetector:
@@ -428,11 +332,7 @@ class ThrottlingErrorDetector:
 
     # This expects the kwargs from needs-retry to be passed through.
     def is_throttling_error(self, **kwargs):
-        context = self._retry_event_adapter.create_retry_context(**kwargs)
-        if self._fixed_error_code_detector.is_retryable(context):
-            return True
-        error_type = self._modeled_error_detector.detect_error_type(context)
-        return error_type == self._modeled_error_detector.THROTTLING_ERROR
+        pass
 
 
 class StandardRetryConditions(BaseRetryableChecker):
@@ -463,9 +363,7 @@ class StandardRetryConditions(BaseRetryableChecker):
         )
 
     def is_retryable(self, context):
-        return self._max_attempts_checker.is_retryable(
-            context
-        ) and self._additional_checkers.is_retryable(context)
+        pass
 
 
 class OrRetryChecker(BaseRetryableChecker):
@@ -473,7 +371,7 @@ class OrRetryChecker(BaseRetryableChecker):
         self._checkers = checkers
 
     def is_retryable(self, context):
-        return any(checker.is_retryable(context) for checker in self._checkers)
+        pass
 
 
 class RetryQuotaChecker:
@@ -494,22 +392,10 @@ class RetryQuotaChecker:
         self._last_amount_acquired = None
 
     def acquire_retry_quota(self, context):
-        if self._is_timeout_error(context):
-            capacity_amount = self._TIMEOUT_RETRY_REQUEST
-        else:
-            capacity_amount = self._RETRY_COST
-        success = self._quota.acquire(capacity_amount)
-        if success:
-            # We add the capacity amount to the request context so we know
-            # how much to release later.  The capacity amount can vary based
-            # on the error.
-            context.request_context['retry_quota_capacity'] = capacity_amount
-            return True
-        context.add_retry_metadata(RetryQuotaReached=True)
-        return False
+        pass
 
     def _is_timeout_error(self, context):
-        return isinstance(context.caught_exception, self._TIMEOUT_EXCEPTIONS)
+        pass
 
     # This is intended to be hooked up to ``after-call``.
     def release_retry_quota(self, context, http_response, **kwargs):
@@ -521,12 +407,4 @@ class RetryQuotaChecker:
         # 3. The API call had retries, and we eventually receive an HTTP
         #    response with a 2xx status code.  In that case we give back
         #    whatever quota was associated with the last acquisition.
-        if http_response is None:
-            return
-        status_code = http_response.status_code
-        if 200 <= status_code < 300:
-            if 'retry_quota_capacity' not in context:
-                self._quota.release(self._NO_RETRY_INCREMENT)
-            else:
-                capacity_amount = context['retry_quota_capacity']
-                self._quota.release(capacity_amount)
+        pass

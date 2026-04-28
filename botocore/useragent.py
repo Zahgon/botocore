@@ -170,11 +170,7 @@ class UserAgentComponentSizeConfig:
         self._validate_input()
 
     def _validate_input(self):
-        if self.max_size_in_bytes < 1:
-            raise ValueError(
-                f'Invalid `max_size_in_bytes`: {self.max_size_in_bytes}. '
-                'Value must be a positive integer.'
-            )
+        pass
 
 
 class UserAgentComponent(NamedTuple):
@@ -351,18 +347,7 @@ class UserAgentString:
 
     @classmethod
     def from_environment(cls):
-        crt_version = None
-        if HAS_CRT:
-            crt_version = _get_crt_version() or 'Unknown'
-        return cls(
-            platform_name=platform.system(),
-            platform_version=platform.release(),
-            platform_machine=platform.machine(),
-            python_version=platform.python_version(),
-            python_implementation=platform.python_implementation(),
-            execution_env=os.environ.get('AWS_EXECUTION_ENV'),
-            crt_version=crt_version,
-        )
+        pass
 
     def set_session_config(
         self,
@@ -659,9 +644,7 @@ class UserAgentString:
     def rebuild_and_replace_user_agent_handler(
         self, operation_name, request, **kwargs
     ):
-        ua_string = self.to_string()
-        if request.headers.get('User-Agent'):
-            request.headers.replace_header('User-Agent', ua_string)
+        pass
 
 
 def _get_crt_version():

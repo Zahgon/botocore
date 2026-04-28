@@ -158,7 +158,7 @@ class ResponseParserFactory:
             * blob_parser - A callable that can parse a blob type
 
         """
-        self._defaults.update(kwargs)
+        pass
 
     def create_parser(self, protocol_name):
         parser_cls = PROTOCOL_PARSERS[protocol_name]
@@ -175,19 +175,7 @@ def _text_content(func):
     # to ensure that scalar processing operates only on text
     # strings, which allows the same scalar handlers to be used
     # for XML nodes from the body and HTTP headers.
-    def _get_text_content(self, shape, node_or_string):
-        if hasattr(node_or_string, 'text'):
-            text = node_or_string.text
-            if text is None:
-                # If an XML node is empty <foo></foo>,
-                # we want to parse that as an empty string,
-                # not as a null/None value.
-                text = ''
-        else:
-            text = node_or_string
-        return func(self, shape, text)
-
-    return _get_text_content
+    pass
 
 
 class ResponseParserError(Exception):
@@ -233,7 +221,7 @@ class ResponseParser:
         # Blobs are always returned as bytes type (this matters on python3).
         # We don't decode this to a str because it's entirely possible that the
         # blob contains binary data that actually can't be decoded.
-        return base64.b64decode(value)
+        pass
 
     def parse(self, response, shape):
         """Parse the HTTP response given a shape.
@@ -349,19 +337,10 @@ class ResponseParser:
     def _handle_list(self, shape, node):
         # Enough implementations share list serialization that it's moved
         # up here in the base class.
-        parsed = []
-        member_shape = shape.member
-        for item in node:
-            # Treat all lists as sparse during parsing to safely handle null
-            # elements that may be present in service responses.
-            if item is None:
-                parsed.append(None)
-            else:
-                parsed.append(self._parse_shape(member_shape, item))
-        return parsed
+        pass
 
     def _default_handle(self, shape, value):
-        return value
+        pass
 
     def _create_event_stream(self, response, shape):
         parser = self._event_stream_parser
@@ -369,37 +348,13 @@ class ResponseParser:
         return EventStream(response['body'], shape, parser, name)
 
     def _get_first_key(self, value):
-        return list(value)[0]
+        pass
 
     def _has_unknown_tagged_union_member(self, shape, value):
-        if shape.is_tagged_union:
-            cleaned_value = value.copy()
-            cleaned_value.pop("__type", None)
-            cleaned_value = {
-                k: v for k, v in cleaned_value.items() if v is not None
-            }
-            if len(cleaned_value) != 1:
-                error_msg = (
-                    "Invalid service response: %s must have one and only "
-                    "one member set."
-                )
-                raise ResponseParserError(error_msg % shape.name)
-            tag = self._get_first_key(cleaned_value)
-            serialized_member_names = [
-                shape.members[member].serialization.get('name', member)
-                for member in shape.members
-            ]
-            if tag not in serialized_member_names:
-                LOG.info(
-                    "Received a tagged union response with member unknown to client: %s. "
-                    "Please upgrade SDK for full response support.",
-                    tag,
-                )
-                return True
-        return False
+        pass
 
     def _handle_unknown_tagged_union_member(self, tag):
-        return {'SDK_UNKNOWN_MEMBER': {'name': tag}}
+        pass
 
     def _do_query_compatible_error_parse(self, code, headers, error):
         """
@@ -423,25 +378,7 @@ class BaseXMLResponseParser(ResponseParser):
         self._namespace_re = re.compile('{.*}')
 
     def _handle_map(self, shape, node):
-        parsed = {}
-        key_shape = shape.key
-        value_shape = shape.value
-        key_location_name = key_shape.serialization.get('name') or 'key'
-        value_location_name = value_shape.serialization.get('name') or 'value'
-        if shape.serialization.get('flattened') and not isinstance(node, list):
-            node = [node]
-        for keyval_node in node:
-            for single_pair in keyval_node:
-                # Within each <entry> there's a <key> and a <value>
-                tag_name = self._node_tag(single_pair)
-                if tag_name == key_location_name:
-                    key_name = self._parse_shape(key_shape, single_pair)
-                elif tag_name == value_location_name:
-                    val_name = self._parse_shape(value_shape, single_pair)
-                else:
-                    raise ResponseParserError(f"Unknown tag: {tag_name}")
-            parsed[key_name] = val_name
-        return parsed
+        pass
 
     def _node_tag(self, node):
         return self._namespace_re.sub('', node.tag)
@@ -452,69 +389,20 @@ class BaseXMLResponseParser(ResponseParser):
         # value and a single element flattened list.  So before calling the
         # real _handle_list, we know that "node" should actually be a list if
         # it's flattened, and if it's not, then we make it a one element list.
-        if shape.serialization.get('flattened') and not isinstance(node, list):
-            node = [node]
-        return super()._handle_list(shape, node)
+        pass
 
     def _handle_structure(self, shape, node):
-        parsed = {}
-        members = shape.members
-        if shape.metadata.get('exception', False):
-            node = self._get_error_root(node)
-        xml_dict = self._build_name_to_xml_node(node)
-        if self._has_unknown_tagged_union_member(shape, xml_dict):
-            tag = self._get_first_key(xml_dict)
-            return self._handle_unknown_tagged_union_member(tag)
-        for member_name in members:
-            member_shape = members[member_name]
-            location = member_shape.serialization.get('location')
-            if (
-                location in self.KNOWN_LOCATIONS
-                or member_shape.serialization.get('eventheader')
-            ):
-                # All members with known locations have already been handled,
-                # so we don't need to parse these members.
-                continue
-            xml_name = self._member_key_name(member_shape, member_name)
-            member_node = xml_dict.get(xml_name)
-            if member_node is not None:
-                parsed[member_name] = self._parse_shape(
-                    member_shape, member_node
-                )
-            elif member_shape.serialization.get('xmlAttribute'):
-                attribs = {}
-                location_name = member_shape.serialization['name']
-                for key, value in node.attrib.items():
-                    new_key = self._namespace_re.sub(
-                        location_name.split(':')[0] + ':', key
-                    )
-                    attribs[new_key] = value
-                if location_name in attribs:
-                    parsed[member_name] = attribs[location_name]
-        return parsed
+        pass
 
     def _get_error_root(self, original_root):
-        if self._node_tag(original_root) == 'ErrorResponse':
-            for child in original_root:
-                if self._node_tag(child) == 'Error':
-                    return child
-        return original_root
+        pass
 
     def _member_key_name(self, shape, member_name):
         # This method is needed because we have to special case flattened list
         # with a serialization name.  If this is the case we use the
         # locationName from the list's member shape as the key name for the
         # surrounding structure.
-        if shape.type_name == 'list' and shape.serialization.get('flattened'):
-            list_member_serialized_name = shape.member.serialization.get(
-                'name'
-            )
-            if list_member_serialized_name is not None:
-                return list_member_serialized_name
-        serialized_name = shape.serialization.get('name')
-        if serialized_name is not None:
-            return serialized_name
-        return member_name
+        pass
 
     def _build_name_to_xml_node(self, parent_node):
         # If the parent node is actually a list. We should not be trying
@@ -564,10 +452,7 @@ class BaseXMLResponseParser(ResponseParser):
 
     @_text_content
     def _handle_boolean(self, shape, text):
-        if text == 'true':
-            return True
-        else:
-            return False
+        pass
 
     @_text_content
     def _handle_float(self, shape, text):
@@ -575,19 +460,19 @@ class BaseXMLResponseParser(ResponseParser):
 
     @_text_content
     def _handle_timestamp(self, shape, text):
-        return self._timestamp_parser(text)
+        pass
 
     @_text_content
     def _handle_integer(self, shape, text):
-        return int(text)
+        pass
 
     @_text_content
     def _handle_string(self, shape, text):
-        return text
+        pass
 
     @_text_content
     def _handle_blob(self, shape, text):
-        return self._blob_parser(text)
+        pass
 
     _handle_character = _handle_string
     _handle_double = _handle_float
@@ -674,55 +559,21 @@ class EC2QueryParser(QueryParser):
         return original
 
     def _get_error_root(self, original_root):
-        for child in original_root:
-            if self._node_tag(child) == 'Errors':
-                for errors_child in child:
-                    if self._node_tag(errors_child) == 'Error':
-                        return errors_child
-        return original_root
+        pass
 
 
 class BaseJSONParser(ResponseParser):
     def _handle_structure(self, shape, value):
-        final_parsed = {}
-        if shape.is_document_type:
-            final_parsed = value
-        else:
-            member_shapes = shape.members
-            if value is None:
-                # If the comes across the wire as "null" (None in python),
-                # we should be returning this unchanged, instead of as an
-                # empty dict.
-                return None
-            final_parsed = {}
-            if self._has_unknown_tagged_union_member(shape, value):
-                tag = self._get_first_key(value)
-                return self._handle_unknown_tagged_union_member(tag)
-            for member_name in member_shapes:
-                member_shape = member_shapes[member_name]
-                json_name = member_shape.serialization.get('name', member_name)
-                raw_value = value.get(json_name)
-                if raw_value is not None:
-                    final_parsed[member_name] = self._parse_shape(
-                        member_shapes[member_name], raw_value
-                    )
-        return final_parsed
+        pass
 
     def _handle_map(self, shape, value):
-        parsed = {}
-        key_shape = shape.key
-        value_shape = shape.value
-        for key, value in value.items():
-            actual_key = self._parse_shape(key_shape, key)
-            actual_value = self._parse_shape(value_shape, value)
-            parsed[actual_key] = actual_value
-        return parsed
+        pass
 
     def _handle_blob(self, shape, value):
-        return self._blob_parser(value)
+        pass
 
     def _handle_timestamp(self, shape, value):
-        return self._timestamp_parser(value)
+        pass
 
     def _do_error_parse(self, response, shape):
         body = self._parse_body_as_json(response['body'])
@@ -785,16 +636,7 @@ class BaseCBORParser(ResponseParser):
 
     @CachedProperty
     def major_type_to_parsing_method_map(self):
-        return {
-            0: self._parse_unsigned_integer,
-            1: self._parse_negative_integer,
-            2: self._parse_byte_string,
-            3: self._parse_text_string,
-            4: self._parse_array,
-            5: self._parse_map,
-            6: self._parse_tag,
-            7: self._parse_simple_and_float,
-        }
+        pass
 
     def get_peekable_stream_from_bytes(self, bytes):
         return io.BufferedReader(io.BytesIO(bytes))
@@ -821,141 +663,52 @@ class BaseCBORParser(ResponseParser):
 
     # Major type 0 - unsigned integers
     def _parse_unsigned_integer(self, stream, additional_info):
-        additional_info_to_num_bytes = {
-            24: 1,
-            25: 2,
-            26: 4,
-            27: 8,
-        }
-        # Values under 24 don't need a full byte to be stored; their values are
-        # instead stored as the "additional info" in the initial byte
-        if additional_info < 24:
-            return additional_info
-        elif additional_info in additional_info_to_num_bytes:
-            num_bytes = additional_info_to_num_bytes[additional_info]
-            return self._read_bytes_as_int(stream, num_bytes)
-        else:
-            raise ResponseParserError(
-                "Invalid CBOR integer returned from the service; unparsable "
-                f"additional info found for major type 0 or 1: {additional_info}"
-            )
+        pass
 
     # Major type 1 - negative integers
     def _parse_negative_integer(self, stream, additional_info):
-        return -1 - self._parse_unsigned_integer(stream, additional_info)
+        pass
 
     # Major type 2 - byte string
     def _parse_byte_string(self, stream, additional_info):
-        if additional_info != self.INDEFINITE_ITEM_ADDITIONAL_INFO:
-            length = self._parse_unsigned_integer(stream, additional_info)
-            return self._read_from_stream(stream, length)
-        else:
-            chunks = []
-            while True:
-                if self._handle_break_code(stream):
-                    break
-                initial_byte = self._read_bytes_as_int(stream, 1)
-                additional_info = initial_byte & 0b00011111
-                length = self._parse_unsigned_integer(stream, additional_info)
-                chunks.append(self._read_from_stream(stream, length))
-            return b''.join(chunks)
+        pass
 
     # Major type 3 - text string
     def _parse_text_string(self, stream, additional_info):
-        return self._parse_byte_string(stream, additional_info).decode('utf-8')
+        pass
 
     # Major type 4 - lists
     def _parse_array(self, stream, additional_info):
-        if additional_info != self.INDEFINITE_ITEM_ADDITIONAL_INFO:
-            length = self._parse_unsigned_integer(stream, additional_info)
-            return [self.parse_data_item(stream) for _ in range(length)]
-        else:
-            items = []
-            while not self._handle_break_code(stream):
-                items.append(self.parse_data_item(stream))
-            return items
+        pass
 
     # Major type 5 - maps
     def _parse_map(self, stream, additional_info):
-        items = {}
-        if additional_info != self.INDEFINITE_ITEM_ADDITIONAL_INFO:
-            length = self._parse_unsigned_integer(stream, additional_info)
-            for _ in range(length):
-                self._parse_key_value_pair(stream, items)
-            return items
-
-        else:
-            while not self._handle_break_code(stream):
-                self._parse_key_value_pair(stream, items)
-            return items
+        pass
 
     def _parse_key_value_pair(self, stream, items):
-        key = self.parse_data_item(stream)
-        value = self.parse_data_item(stream)
-        if value is not None:
-            items[key] = value
+        pass
 
     # Major type 6 is tags.  The only tag we currently support is tag 1 for unix
     # timestamps
     def _parse_tag(self, stream, additional_info):
-        tag = self._parse_unsigned_integer(stream, additional_info)
-        value = self.parse_data_item(stream)
-        if tag == 1:  # Epoch-based date/time in milliseconds
-            return self._parse_datetime(value)
-        else:
-            raise ResponseParserError(
-                f"Found CBOR tag not supported by botocore: {tag}"
-            )
+        pass
 
     def _parse_datetime(self, value):
-        if isinstance(value, (int, float)):
-            return self._timestamp_parser(value)
-        else:
-            raise ResponseParserError(
-                f"Unable to parse datetime value: {value}"
-            )
+        pass
 
     # Major type 7 includes floats and "simple" types.  Supported simple types are
     # currently boolean values, CBOR's null, and CBOR's undefined type.  All other
     # values are either floats or invalid.
     def _parse_simple_and_float(self, stream, additional_info):
         # For major type 7, values 20-23 correspond to CBOR "simple" values
-        additional_info_simple_values = {
-            20: False,  # CBOR false
-            21: True,  # CBOR true
-            22: None,  # CBOR null
-            23: None,  # CBOR undefined
-        }
-        # First we check if the additional info corresponds to a supported simple value
-        if additional_info in additional_info_simple_values:
-            return additional_info_simple_values[additional_info]
-
-        # If it's not a simple value, we need to parse it into the correct format and
-        # number fo bytes
-        float_formats = {
-            25: ('>e', 2),
-            26: ('>f', 4),
-            27: ('>d', 8),
-        }
-
-        if additional_info in float_formats:
-            float_format, num_bytes = float_formats[additional_info]
-            return struct.unpack(
-                float_format, self._read_from_stream(stream, num_bytes)
-            )[0]
-        raise ResponseParserError(
-            f"Invalid additional info found for major type 7: {additional_info}.  "
-            f"This indicates an unsupported simple type or an indefinite float value"
-        )
+        pass
 
     # This helper method is intended for use when parsing indefinite length items.
     # It does nothing if the next byte is not the break code.  If the next byte is
     # the break code, it advances past that byte and returns True so the calling
     # method knows to stop parsing that data item.
     def _handle_break_code(self, stream):
-        if int.from_bytes(stream.peek(1)[:1], 'big') == self.BREAK_CODE:
-            stream.seek(1, os.SEEK_CUR)
-            return True
+        pass
 
     def _read_bytes_as_int(self, stream, num_bytes):
         byte = self._read_from_stream(stream, num_bytes)
@@ -1221,18 +974,10 @@ class BaseRestParser(ResponseParser):
         raise NotImplementedError("_initial_body_parse")
 
     def _handle_string(self, shape, value):
-        parsed = value
-        if is_json_value_header(shape):
-            decoded = base64.b64decode(value).decode(self.DEFAULT_ENCODING)
-            parsed = json.loads(decoded)
-        return parsed
+        pass
 
     def _handle_list(self, shape, node):
-        location = shape.serialization.get('location')
-        if location == 'header' and not isinstance(node, list):
-            # List in headers may be a comma separated string as per RFC7230
-            node = [e.strip() for e in node.split(',')]
-        return super()._handle_list(shape, node)
+        pass
 
 
 class BaseRpcV2Parser(ResponseParser):
@@ -1270,28 +1015,7 @@ class BaseRpcV2Parser(ResponseParser):
         return metadata
 
     def _handle_structure(self, shape, node):
-        parsed = {}
-        members = shape.members
-        if shape.is_tagged_union:
-            cleaned_value = node.copy()
-            cleaned_value.pop("__type", None)
-            cleaned_value = {
-                k: v for k, v in cleaned_value.items() if v is not None
-            }
-            if len(cleaned_value) != 1:
-                error_msg = (
-                    "Invalid service response: %s must have one and only "
-                    "one member set."
-                )
-                raise ResponseParserError(error_msg % shape.name)
-        for member_name in members:
-            member_shape = members[member_name]
-            member_node = node.get(member_name)
-            if member_node is not None:
-                parsed[member_name] = self._parse_shape(
-                    member_shape, member_node
-                )
-        return parsed
+        pass
 
     def _parse_payload(self, response, shape, final_parsed):
         original_parsed = self._initial_body_parse(response['body'])
@@ -1333,10 +1057,10 @@ class RestJSONParser(BaseRestParser, BaseJSONParser):
         error['Error']['Code'] = code
 
     def _handle_boolean(self, shape, value):
-        return ensure_boolean(value)
+        pass
 
     def _handle_integer(self, shape, value):
-        return int(value)
+        pass
 
     def _handle_float(self, shape, value):
         return float(value)
@@ -1475,8 +1199,7 @@ class RestXMLParser(BaseRestParser, BaseXMLResponseParser):
 
     @_text_content
     def _handle_string(self, shape, text):
-        text = super()._handle_string(shape, text)
-        return text
+        pass
 
 
 PROTOCOL_PARSERS = {

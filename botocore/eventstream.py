@@ -108,7 +108,7 @@ class DecodeUtils:
         :rtype: (bool, int)
         :returns: The tuple (True, 0)
         """
-        return True, 0
+        pass
 
     @staticmethod
     def unpack_false(data):
@@ -121,7 +121,7 @@ class DecodeUtils:
         :rtype: (bool, int)
         :returns: The tuple (False, 0)
         """
-        return False, 0
+        pass
 
     @staticmethod
     def unpack_uint8(data):
@@ -159,8 +159,7 @@ class DecodeUtils:
         :rtype: (int, int)
         :returns: A tuple containing the (parsed integer value, bytes consumed)
         """
-        value = unpack(DecodeUtils.INT8_BYTE_FORMAT, data[:1])[0]
-        return value, 1
+        pass
 
     @staticmethod
     def unpack_int16(data):
@@ -173,8 +172,7 @@ class DecodeUtils:
         :rtype: (int, int)
         :returns: A tuple containing the (parsed integer value, bytes consumed)
         """
-        value = unpack(DecodeUtils.INT16_BYTE_FORMAT, data[:2])[0]
-        return value, 2
+        pass
 
     @staticmethod
     def unpack_int32(data):
@@ -187,8 +185,7 @@ class DecodeUtils:
         :rtype: (int, int)
         :returns: A tuple containing the (parsed integer value, bytes consumed)
         """
-        value = unpack(DecodeUtils.INT32_BYTE_FORMAT, data[:4])[0]
-        return value, 4
+        pass
 
     @staticmethod
     def unpack_int64(data):
@@ -201,8 +198,7 @@ class DecodeUtils:
         :rtype: (int, int)
         :returns: A tuple containing the (parsed integer value, bytes consumed)
         """
-        value = unpack(DecodeUtils.INT64_BYTE_FORMAT, data[:8])[0]
-        return value, 8
+        pass
 
     @staticmethod
     def unpack_byte_array(data, length_byte_size=2):
@@ -264,7 +260,7 @@ class DecodeUtils:
         :rtype: (bytes, int)
         :returns: A tuple containing the (uuid bytes, bytes consumed).
         """
-        return data[:16], 16
+        pass
 
     @staticmethod
     def unpack_prelude(data):
@@ -306,7 +302,7 @@ class MessagePrelude:
         :rtype: int
         :returns: The total payload length.
         """
-        return self.total_length - self.headers_length - _PRELUDE_LENGTH - 4
+        pass
 
     @property
     def payload_end(self):
@@ -318,7 +314,7 @@ class MessagePrelude:
         :returns: The byte offset from the beginning of the event stream
         message to the end of the payload.
         """
-        return self.total_length - 4
+        pass
 
     @property
     def headers_end(self):
@@ -328,7 +324,7 @@ class MessagePrelude:
         :returns: The byte offset from the beginning of the event stream
         message to the end of the headers.
         """
-        return _PRELUDE_LENGTH + self.headers_length
+        pass
 
 
 class EventStreamMessage:
@@ -341,14 +337,7 @@ class EventStreamMessage:
         self.crc = crc
 
     def to_response_dict(self, status_code=200):
-        message_type = self.headers.get(':message-type')
-        if message_type == 'error' or message_type == 'exception':
-            status_code = 400
-        return {
-            'status_code': status_code,
-            'headers': self.headers,
-            'body': self.payload,
-        }
+        pass
 
 
 class EventStreamHeaderParser:
@@ -594,18 +583,10 @@ class EventStream:
                 yield parsed_event
 
     def _create_raw_event_generator(self):
-        event_stream_buffer = EventStreamBuffer()
-        for chunk in self._raw_stream.stream():
-            event_stream_buffer.add_data(chunk)
-            yield from event_stream_buffer
+        pass
 
     def _parse_event(self, event):
-        response_dict = event.to_response_dict()
-        parsed_response = self._parser.parse(response_dict, self._output_shape)
-        if response_dict['status_code'] == 200:
-            return parsed_response
-        else:
-            raise EventStreamError(parsed_response, self._operation_name)
+        pass
 
     def get_initial_response(self):
         try:

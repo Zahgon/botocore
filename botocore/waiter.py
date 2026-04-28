@@ -125,14 +125,7 @@ class WaiterModel:
         self.waiter_names = list(sorted(waiter_config['waiters'].keys()))
 
     def _verify_supported_version(self, version):
-        if version != self.SUPPORTED_VERSION:
-            raise WaiterConfigError(
-                error_msg=(
-                    "Unsupported waiter version, supported version "
-                    f"must be: {self.SUPPORTED_VERSION}, but version "
-                    f"of waiter config is: {version}"
-                )
-            )
+        pass
 
     def get_waiter(self, waiter_name):
         try:
@@ -162,11 +155,7 @@ class SingleWaiterConfig:
 
     @property
     def acceptors(self):
-        acceptors = []
-        for acceptor_config in self._config['acceptors']:
-            acceptor = AcceptorConfig(acceptor_config)
-            acceptors.append(acceptor)
-        return acceptors
+        pass
 
 
 class AcceptorConfig:
@@ -179,24 +168,7 @@ class AcceptorConfig:
 
     @property
     def explanation(self):
-        if self.matcher == 'path':
-            return f'For expression "{self.argument}" we matched expected path: "{self.expected}"'
-        elif self.matcher == 'pathAll':
-            return (
-                f'For expression "{self.argument}" all members matched '
-                f'expected path: "{self.expected}"'
-            )
-        elif self.matcher == 'pathAny':
-            return (
-                f'For expression "{self.argument}" we matched expected '
-                f'path: "{self.expected}" at least once'
-            )
-        elif self.matcher == 'status':
-            return f'Matched expected HTTP status code: {self.expected}'
-        elif self.matcher == 'error':
-            return f'Matched expected service error code: {self.expected}'
-        else:
-            return f'No explanation for unknown waiter type: "{self.matcher}"'
+        pass
 
     def _create_matcher_func(self):
         # An acceptor function is a callable that takes a single value.  The
@@ -207,109 +179,22 @@ class AcceptorConfig:
         # contained to a single method.  If this grows, we can expand this
         # out to separate methods or even objects.
 
-        if self.matcher == 'path':
-            return self._create_path_matcher()
-        elif self.matcher == 'pathAll':
-            return self._create_path_all_matcher()
-        elif self.matcher == 'pathAny':
-            return self._create_path_any_matcher()
-        elif self.matcher == 'status':
-            return self._create_status_matcher()
-        elif self.matcher == 'error':
-            return self._create_error_matcher()
-        else:
-            raise WaiterConfigError(
-                error_msg=f"Unknown acceptor: {self.matcher}"
-            )
+        pass
 
     def _create_path_matcher(self):
-        expression = jmespath.compile(self.argument)
-        expected = self.expected
-
-        def acceptor_matches(response):
-            if is_valid_waiter_error(response):
-                return
-            return expression.search(response) == expected
-
-        return acceptor_matches
+        pass
 
     def _create_path_all_matcher(self):
-        expression = jmespath.compile(self.argument)
-        expected = self.expected
-
-        def acceptor_matches(response):
-            if is_valid_waiter_error(response):
-                return
-            result = expression.search(response)
-            if not isinstance(result, list) or not result:
-                # pathAll matcher must result in a list.
-                # Also we require at least one element in the list,
-                # that is, an empty list should not result in this
-                # acceptor match.
-                return False
-            for element in result:
-                if element != expected:
-                    return False
-            return True
-
-        return acceptor_matches
+        pass
 
     def _create_path_any_matcher(self):
-        expression = jmespath.compile(self.argument)
-        expected = self.expected
-
-        def acceptor_matches(response):
-            if is_valid_waiter_error(response):
-                return
-            result = expression.search(response)
-            if not isinstance(result, list) or not result:
-                # pathAny matcher must result in a list.
-                # Also we require at least one element in the list,
-                # that is, an empty list should not result in this
-                # acceptor match.
-                return False
-            for element in result:
-                if element == expected:
-                    return True
-            return False
-
-        return acceptor_matches
+        pass
 
     def _create_status_matcher(self):
-        expected = self.expected
-
-        def acceptor_matches(response):
-            # We don't have any requirements on the expected incoming data
-            # other than it is a dict, so we don't assume there's
-            # a ResponseMetadata.HTTPStatusCode.
-            status_code = response.get('ResponseMetadata', {}).get(
-                'HTTPStatusCode'
-            )
-            return status_code == expected
-
-        return acceptor_matches
+        pass
 
     def _create_error_matcher(self):
-        expected = self.expected
-
-        def acceptor_matches(response):
-            # When the client encounters an error, it will normally raise
-            # an exception.  However, the waiter implementation will catch
-            # this exception, and instead send us the parsed error
-            # response.  So response is still a dictionary, and in the case
-            # of an error response will contain the "Error" and
-            # "ResponseMetadata" key.
-            # When expected is True, accept any error code.
-            # When expected is False, check if any errors were encountered.
-            # Otherwise, check for a specific AWS error code.
-            if expected is True:
-                return "Error" in response and "Code" in response["Error"]
-            elif expected is False:
-                return "Error" not in response
-            else:
-                return response.get("Error", {}).get("Code", "") == expected
-
-        return acceptor_matches
+        pass
 
 
 class Waiter:

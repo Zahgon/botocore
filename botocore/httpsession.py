@@ -260,7 +260,7 @@ class ProxyConfiguration:
 
     @property
     def settings(self):
-        return self._proxies_settings
+        pass
 
     def _fix_proxy_url(self, proxy_url):
         if proxy_url.startswith('http:') or proxy_url.startswith('https:'):

@@ -171,36 +171,15 @@ class Serializer:
 
     def _timestamp_iso8601(self, value):
         """Return ISO8601 timestamp with precision based on timestamp_precision."""
-        # Smithy's standard is milliseconds, so we truncate the timestamp if the millisecond flag is set to true
-        if self._timestamp_precision == TIMESTAMP_PRECISION_MILLISECOND:
-            milliseconds = value.microsecond // 1000
-            return (
-                value.strftime('%Y-%m-%dT%H:%M:%S') + f'.{milliseconds:03d}Z'
-            )
-        else:
-            # Otherwise we continue supporting microseconds in iso8601 for legacy reasons
-            if value.microsecond > 0:
-                timestamp_format = ISO8601_MICRO
-            else:
-                timestamp_format = ISO8601
-            return value.strftime(timestamp_format)
+        pass
 
     def _timestamp_unixtimestamp(self, value):
         """Return unix timestamp with precision based on timestamp_precision."""
-        # As of the addition of the precision flag, we support millisecond precision here as well
-        if self._timestamp_precision == TIMESTAMP_PRECISION_MILLISECOND:
-            base_timestamp = calendar.timegm(value.timetuple())
-            milliseconds = (value.microsecond // 1000) / 1000.0
-            return base_timestamp + milliseconds
-        else:
-            return int(calendar.timegm(value.timetuple()))
+        pass
 
     def _timestamp_rfc822(self, value):
         """Return RFC822 timestamp (always second precision - RFC doesn't support sub-second)."""
-        # RFC 2822 doesn't support sub-second precision, so always use second precision format
-        if isinstance(value, datetime.datetime):
-            value = int(calendar.timegm(value.timetuple()))
-        return formatdate(value, usegmt=True)
+        pass
 
     def _convert_timestamp_to_str(self, value, timestamp_format=None):
         if timestamp_format is None:
@@ -214,7 +193,7 @@ class Serializer:
     def _get_serialized_name(self, shape, default_name):
         # Returns the serialized name for the shape if it exists.
         # Otherwise it will return the passed in default_name.
-        return shape.serialization.get('name', default_name)
+        pass
 
     def _get_base64(self, value):
         # Returns the base64-encoded version of value, handling
@@ -259,7 +238,7 @@ class Serializer:
         return host_prefix_expression.format(**format_kwargs)
 
     def _is_shape_flattened(self, shape):
-        return shape.serialization.get('flattened')
+        pass
 
     def _handle_float(self, value):
         if value == float("Infinity"):
@@ -318,72 +297,32 @@ class QuerySerializer(Serializer):
         method(serialized, value, shape, prefix=prefix)
 
     def _serialize_type_structure(self, serialized, value, shape, prefix=''):
-        members = shape.members
-        for key, value in value.items():
-            member_shape = members[key]
-            member_prefix = self._get_serialized_name(member_shape, key)
-            if prefix:
-                member_prefix = f'{prefix}.{member_prefix}'
-            self._serialize(serialized, value, member_shape, member_prefix)
+        pass
 
     def _serialize_type_list(self, serialized, value, shape, prefix=''):
-        if not value:
-            # The query protocol serializes empty lists.
-            serialized[prefix] = ''
-            return
-        if self._is_shape_flattened(shape):
-            list_prefix = prefix
-            if shape.member.serialization.get('name'):
-                name = self._get_serialized_name(shape.member, default_name='')
-                # Replace '.Original' with '.{name}'.
-                list_prefix = '.'.join(prefix.split('.')[:-1] + [name])
-        else:
-            list_name = shape.member.serialization.get('name', 'member')
-            list_prefix = f'{prefix}.{list_name}'
-        for i, element in enumerate(value, 1):
-            element_prefix = f'{list_prefix}.{i}'
-            element_shape = shape.member
-            self._serialize(serialized, element, element_shape, element_prefix)
+        pass
 
     def _serialize_type_map(self, serialized, value, shape, prefix=''):
-        if self._is_shape_flattened(shape):
-            full_prefix = prefix
-        else:
-            full_prefix = f'{prefix}.entry'
-        template = full_prefix + '.{i}.{suffix}'
-        key_shape = shape.key
-        value_shape = shape.value
-        key_suffix = self._get_serialized_name(key_shape, default_name='key')
-        value_suffix = self._get_serialized_name(value_shape, 'value')
-        for i, key in enumerate(value, 1):
-            key_prefix = template.format(i=i, suffix=key_suffix)
-            value_prefix = template.format(i=i, suffix=value_suffix)
-            self._serialize(serialized, key, key_shape, key_prefix)
-            self._serialize(serialized, value[key], value_shape, value_prefix)
+        pass
 
     def _serialize_type_blob(self, serialized, value, shape, prefix=''):
         # Blob args must be base64 encoded.
-        serialized[prefix] = self._get_base64(value)
+        pass
 
     def _serialize_type_timestamp(self, serialized, value, shape, prefix=''):
-        serialized[prefix] = self._convert_timestamp_to_str(
-            value, shape.serialization.get('timestampFormat')
-        )
+        pass
 
     def _serialize_type_boolean(self, serialized, value, shape, prefix=''):
-        if value:
-            serialized[prefix] = 'true'
-        else:
-            serialized[prefix] = 'false'
+        pass
 
     def _default_serialize(self, serialized, value, shape, prefix=''):
-        serialized[prefix] = value
+        pass
 
     def _serialize_type_float(self, serialized, value, shape, prefix=''):
-        serialized[prefix] = self._handle_float(value)
+        pass
 
     def _serialize_type_double(self, serialized, value, shape, prefix=''):
-        self._serialize_type_float(serialized, value, shape, prefix)
+        pass
 
 
 class EC2Serializer(QuerySerializer):
@@ -399,21 +338,10 @@ class EC2Serializer(QuerySerializer):
     def _get_serialized_name(self, shape, default_name):
         # Returns the serialized name for the shape if it exists.
         # Otherwise it will return the passed in capitalized default_name.
-        if 'queryName' in shape.serialization:
-            return shape.serialization['queryName']
-        elif 'name' in shape.serialization:
-            # A locationName is always capitalized
-            # on input for the ec2 protocol.
-            name = shape.serialization['name']
-            return name[0].upper() + name[1:]
-        else:
-            return default_name
+        pass
 
     def _serialize_type_list(self, serialized, value, shape, prefix=''):
-        for i, element in enumerate(value, 1):
-            element_prefix = f'{prefix}.{i}'
-            element_shape = shape.member
-            self._serialize(serialized, element, element_shape, element_prefix)
+        pass
 
 
 class JSONSerializer(Serializer):
@@ -456,63 +384,28 @@ class JSONSerializer(Serializer):
         method(serialized, value, shape, key)
 
     def _serialize_type_structure(self, serialized, value, shape, key):
-        if shape.is_document_type:
-            serialized[key] = value
-        else:
-            if key is not None:
-                # If a key is provided, this is a result of a recursive
-                # call so we need to add a new child dict as the value
-                # of the passed in serialized dict.  We'll then add
-                # all the structure members as key/vals in the new serialized
-                # dictionary we just created.
-                new_serialized = self.MAP_TYPE()
-                serialized[key] = new_serialized
-                serialized = new_serialized
-            members = shape.members
-            for member_key, member_value in value.items():
-                member_shape = members[member_key]
-                if 'name' in member_shape.serialization:
-                    member_key = member_shape.serialization['name']
-                self._serialize(
-                    serialized, member_value, member_shape, member_key
-                )
+        pass
 
     def _serialize_type_map(self, serialized, value, shape, key):
-        map_obj = self.MAP_TYPE()
-        serialized[key] = map_obj
-        for sub_key, sub_value in value.items():
-            self._serialize(map_obj, sub_value, shape.value, sub_key)
+        pass
 
     def _serialize_type_list(self, serialized, value, shape, key):
-        list_obj = []
-        serialized[key] = list_obj
-        for list_item in value:
-            wrapper = {}
-            # The JSON list serialization is the only case where we aren't
-            # setting a key on a dict.  We handle this by using
-            # a __current__ key on a wrapper dict to serialize each
-            # list item before appending it to the serialized list.
-            self._serialize(wrapper, list_item, shape.member, "__current__")
-            list_obj.append(wrapper["__current__"])
+        pass
 
     def _default_serialize(self, serialized, value, shape, key):
-        serialized[key] = value
+        pass
 
     def _serialize_type_timestamp(self, serialized, value, shape, key):
-        serialized[key] = self._convert_timestamp_to_str(
-            value, shape.serialization.get('timestampFormat')
-        )
+        pass
 
     def _serialize_type_blob(self, serialized, value, shape, key):
-        serialized[key] = self._get_base64(value)
+        pass
 
     def _serialize_type_float(self, serialized, value, shape, prefix=''):
-        if isinstance(value, decimal.Decimal):
-            value = float(value)
-        serialized[prefix] = self._handle_float(value)
+        pass
 
     def _serialize_type_double(self, serialized, value, shape, prefix=''):
-        self._serialize_type_float(serialized, value, shape, prefix)
+        pass
 
 
 class CBORSerializer(Serializer):
@@ -535,226 +428,53 @@ class CBORSerializer(Serializer):
         method(serialized, value, shape, key)
 
     def _serialize_type_integer(self, serialized, value, shape, key):
-        if value >= 0:
-            major_type = self.UNSIGNED_INT_MAJOR_TYPE
-        else:
-            major_type = self.NEGATIVE_INT_MAJOR_TYPE
-            # The only differences in serializing negative and positive integers is
-            # that for negative, we set the major type to 1 and set the value to -1
-            # minus the value
-            value = -1 - value
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            value
-        )
-        initial_byte = self._get_initial_byte(major_type, additional_info)
-        if num_bytes == 0:
-            serialized.extend(initial_byte)
-        else:
-            serialized.extend(initial_byte + value.to_bytes(num_bytes, "big"))
+        pass
 
     def _serialize_type_long(self, serialized, value, shape, key):
-        self._serialize_type_integer(serialized, value, shape, key)
+        pass
 
     def _serialize_type_blob(self, serialized, value, shape, key):
-        if isinstance(value, str):
-            value = value.encode('utf-8')
-        elif not isinstance(value, (bytes, bytearray)):
-            # We support file-like objects for blobs; these already have been
-            # validated to ensure they have a read method
-            value = value.read()
-        length = len(value)
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            length
-        )
-        initial_byte = self._get_initial_byte(
-            self.BLOB_MAJOR_TYPE, additional_info
-        )
-        if num_bytes == 0:
-            serialized.extend(initial_byte)
-        else:
-            serialized.extend(initial_byte + length.to_bytes(num_bytes, "big"))
-        serialized.extend(value)
+        pass
 
     def _serialize_type_string(self, serialized, value, shape, key):
-        encoded = value.encode('utf-8')
-        length = len(encoded)
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            length
-        )
-        initial_byte = self._get_initial_byte(
-            self.STRING_MAJOR_TYPE, additional_info
-        )
-        if num_bytes == 0:
-            serialized.extend(initial_byte + encoded)
-        else:
-            serialized.extend(
-                initial_byte + length.to_bytes(num_bytes, "big") + encoded
-            )
+        pass
 
     def _serialize_type_list(self, serialized, value, shape, key):
-        length = len(value)
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            length
-        )
-        initial_byte = self._get_initial_byte(
-            self.LIST_MAJOR_TYPE, additional_info
-        )
-        if num_bytes == 0:
-            serialized.extend(initial_byte)
-        else:
-            serialized.extend(initial_byte + length.to_bytes(num_bytes, "big"))
-        for item in value:
-            self._serialize_data_item(serialized, item, shape.member)
+        pass
 
     def _serialize_type_map(self, serialized, value, shape, key):
-        length = len(value)
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            length
-        )
-        initial_byte = self._get_initial_byte(
-            self.MAP_MAJOR_TYPE, additional_info
-        )
-        if num_bytes == 0:
-            serialized.extend(initial_byte)
-        else:
-            serialized.extend(initial_byte + length.to_bytes(num_bytes, "big"))
-        for key_item, item in value.items():
-            self._serialize_data_item(serialized, key_item, shape.key)
-            self._serialize_data_item(serialized, item, shape.value)
+        pass
 
     def _serialize_type_structure(self, serialized, value, shape, key):
-        if key is not None:
-            # For nested structures, we need to serialize the key first
-            self._serialize_data_item(serialized, key, shape.key_shape)
-
-        # Remove `None` values from the dictionary
-        value = {k: v for k, v in value.items() if v is not None}
-
-        map_length = len(value)
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            map_length
-        )
-        initial_byte = self._get_initial_byte(
-            self.MAP_MAJOR_TYPE, additional_info
-        )
-        if num_bytes == 0:
-            serialized.extend(initial_byte)
-        else:
-            serialized.extend(
-                initial_byte + map_length.to_bytes(num_bytes, "big")
-            )
-
-        members = shape.members
-        for member_key, member_value in value.items():
-            member_shape = members[member_key]
-            if 'name' in member_shape.serialization:
-                member_key = member_shape.serialization['name']
-            if member_value is not None:
-                self._serialize_type_string(serialized, member_key, None, None)
-                self._serialize_data_item(
-                    serialized, member_value, member_shape
-                )
+        pass
 
     def _serialize_type_timestamp(self, serialized, value, shape, key):
-        timestamp = self._convert_timestamp_to_str(value)
-        tag = 1  # Use tag 1 for unix timestamp
-        initial_byte = self._get_initial_byte(self.TAG_MAJOR_TYPE, tag)
-        serialized.extend(initial_byte)  # Tagging the timestamp
-        additional_info, num_bytes = self._get_additional_info_and_num_bytes(
-            timestamp
-        )
-
-        if num_bytes == 0:
-            initial_byte = self._get_initial_byte(
-                self.UNSIGNED_INT_MAJOR_TYPE, timestamp
-            )
-            serialized.extend(initial_byte)
-        else:
-            initial_byte = self._get_initial_byte(
-                self.UNSIGNED_INT_MAJOR_TYPE, additional_info
-            )
-            serialized.extend(
-                initial_byte + timestamp.to_bytes(num_bytes, "big")
-            )
+        pass
 
     def _serialize_type_float(self, serialized, value, shape, key):
-        if self._is_special_number(value):
-            serialized.extend(
-                self._get_bytes_for_special_numbers(value)
-            )  # Handle special values like NaN or Infinity
-        else:
-            initial_byte = self._get_initial_byte(
-                self.FLOAT_AND_SIMPLE_MAJOR_TYPE, 26
-            )
-            serialized.extend(initial_byte + struct.pack(">f", value))
+        pass
 
     def _serialize_type_double(self, serialized, value, shape, key):
-        if self._is_special_number(value):
-            serialized.extend(
-                self._get_bytes_for_special_numbers(value)
-            )  # Handle special values like NaN or Infinity
-        else:
-            initial_byte = self._get_initial_byte(
-                self.FLOAT_AND_SIMPLE_MAJOR_TYPE, 27
-            )
-            serialized.extend(initial_byte + struct.pack(">d", value))
+        pass
 
     def _serialize_type_boolean(self, serialized, value, shape, key):
-        additional_info = 21 if value else 20
-        serialized.extend(
-            self._get_initial_byte(
-                self.FLOAT_AND_SIMPLE_MAJOR_TYPE, additional_info
-            )
-        )
+        pass
 
     def _get_additional_info_and_num_bytes(self, value):
         # Values under 24 can be stored in the initial byte and don't need further
         # encoding
-        if value < 24:
-            return value, 0
-        # Values between 24 and 255 (inclusive) can be stored in 1 byte and
-        # correspond to additional info 24
-        elif value < 256:
-            return 24, 1
-        # Values up to 65535 can be stored in two bytes and correspond to additional
-        # info 25
-        elif value < 65536:
-            return 25, 2
-        # Values up to 4294967296 can be stored in four bytes and correspond to
-        # additional info 26
-        elif value < 4294967296:
-            return 26, 4
-        # The maximum number of bytes in a definite length data items is 8 which
-        # to additional info 27
-        else:
-            return 27, 8
+        pass
 
     def _get_initial_byte(self, major_type, additional_info):
         # The highest order three bits are the major type, so we need to bitshift the
         # major type by 5
-        major_type_bytes = major_type << 5
-        return (major_type_bytes | additional_info).to_bytes(1, "big")
+        pass
 
     def _is_special_number(self, value):
-        return any(
-            [
-                value == float('inf'),
-                value == float('-inf'),
-                math.isnan(value),
-            ]
-        )
+        pass
 
     def _get_bytes_for_special_numbers(self, value):
-        additional_info = 25
-        initial_byte = self._get_initial_byte(
-            self.FLOAT_AND_SIMPLE_MAJOR_TYPE, additional_info
-        )
-        if value == float('inf'):
-            return initial_byte + struct.pack(">H", 0x7C00)
-        elif value == float('-inf'):
-            return initial_byte + struct.pack(">H", 0xFC00)
-        elif math.isnan(value):
-            return initial_byte + struct.pack(">H", 0x7E00)
+        pass
 
 
 class BaseRestSerializer(Serializer):
@@ -1127,37 +847,10 @@ class RestXMLSerializer(BaseRestSerializer):
         method(xmlnode, params, shape, name)
 
     def _serialize_type_structure(self, xmlnode, params, shape, name):
-        structure_node = ElementTree.SubElement(xmlnode, name)
-
-        self._add_xml_namespace(shape, structure_node)
-        for key, value in params.items():
-            member_shape = shape.members[key]
-            member_name = member_shape.serialization.get('name', key)
-            # We need to special case member shapes that are marked as an
-            # xmlAttribute.  Rather than serializing into an XML child node,
-            # we instead serialize the shape to an XML attribute of the
-            # *current* node.
-            if value is None:
-                # Don't serialize any param whose value is None.
-                return
-            if member_shape.serialization.get('xmlAttribute'):
-                # xmlAttributes must have a serialization name.
-                xml_attribute_name = member_shape.serialization['name']
-                structure_node.attrib[xml_attribute_name] = value
-                continue
-            self._serialize(member_shape, value, structure_node, member_name)
+        pass
 
     def _serialize_type_list(self, xmlnode, params, shape, name):
-        member_shape = shape.member
-        if shape.serialization.get('flattened'):
-            element_name = name
-            list_node = xmlnode
-        else:
-            element_name = member_shape.serialization.get('name', 'member')
-            list_node = ElementTree.SubElement(xmlnode, name)
-        self._add_xml_namespace(shape, list_node)
-        for item in params:
-            self._serialize(member_shape, item, list_node, element_name)
+        pass
 
     def _serialize_type_map(self, xmlnode, params, shape, name):
         # Given the ``name`` of MyMap, and input of {"key1": "val1"}
@@ -1168,74 +861,31 @@ class RestXMLSerializer(BaseRestSerializer):
         #       <value>val1</value>
         #     </entry>
         #  </MyMap>
-        if not self._is_shape_flattened(shape):
-            node = ElementTree.SubElement(xmlnode, name)
-            self._add_xml_namespace(shape, node)
-
-        for key, value in params.items():
-            sub_node = (
-                ElementTree.SubElement(xmlnode, name)
-                if self._is_shape_flattened(shape)
-                else ElementTree.SubElement(node, 'entry')
-            )
-            key_name = self._get_serialized_name(shape.key, default_name='key')
-            val_name = self._get_serialized_name(
-                shape.value, default_name='value'
-            )
-            self._serialize(shape.key, key, sub_node, key_name)
-            self._serialize(shape.value, value, sub_node, val_name)
+        pass
 
     def _serialize_type_boolean(self, xmlnode, params, shape, name):
         # For scalar types, the 'params' attr is actually just a scalar
         # value representing the data we need to serialize as a boolean.
         # It will either be 'true' or 'false'
-        node = ElementTree.SubElement(xmlnode, name)
-        if params:
-            str_value = 'true'
-        else:
-            str_value = 'false'
-        node.text = str_value
-        self._add_xml_namespace(shape, node)
+        pass
 
     def _serialize_type_blob(self, xmlnode, params, shape, name):
-        node = ElementTree.SubElement(xmlnode, name)
-        node.text = self._get_base64(params)
-        self._add_xml_namespace(shape, node)
+        pass
 
     def _serialize_type_timestamp(self, xmlnode, params, shape, name):
-        node = ElementTree.SubElement(xmlnode, name)
-        node.text = str(
-            self._convert_timestamp_to_str(
-                params, shape.serialization.get('timestampFormat')
-            )
-        )
-        self._add_xml_namespace(shape, node)
+        pass
 
     def _serialize_type_float(self, xmlnode, params, shape, name):
-        node = ElementTree.SubElement(xmlnode, name)
-        node.text = str(self._handle_float(params))
-        self._add_xml_namespace(shape, node)
+        pass
 
     def _serialize_type_double(self, xmlnode, params, shape, name):
-        self._serialize_type_float(xmlnode, params, shape, name)
+        pass
 
     def _default_serialize(self, xmlnode, params, shape, name):
-        node = ElementTree.SubElement(xmlnode, name)
-        node.text = str(params)
-        self._add_xml_namespace(shape, node)
+        pass
 
     def _add_xml_namespace(self, shape, structure_node):
-        if 'xmlNamespace' in shape.serialization:
-            namespace_metadata = shape.serialization['xmlNamespace']
-            attribute_name = 'xmlns'
-            if isinstance(namespace_metadata, dict):
-                if namespace_metadata.get('prefix'):
-                    attribute_name += f":{namespace_metadata['prefix']}"
-                structure_node.attrib[attribute_name] = namespace_metadata[
-                    'uri'
-                ]
-            elif isinstance(namespace_metadata, str):
-                structure_node.attrib[attribute_name] = namespace_metadata
+        pass
 
 
 class RpcV2CBORSerializer(BaseRpcV2Serializer, CBORSerializer):

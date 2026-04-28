@@ -206,21 +206,7 @@ class Stubber:
         """
         Deactivates the stubber on the client
         """
-        self.client.meta.events.unregister(
-            'before-parameter-build.*.*',
-            self._assert_expected_params,
-            unique_id=self._expected_params_event_id,
-        )
-        self.client.meta.events.unregister(
-            'before-call.*.*',
-            self._get_response_handler,
-            unique_id=self._event_id,
-        )
-        self.client.meta.events.unregister(
-            'before-endpoint-resolution.*',
-            self._stub_account_id_event_id,
-            unique_id=self._stub_account_id_event_id,
-        )
+        pass
 
     def add_response(self, method, service_response, expected_params=None):
         """
@@ -318,112 +304,35 @@ class Stubber:
         :type modeled_fields: dict
 
         """
-        http_response = AWSResponse(None, http_status_code, {}, None)
-
-        # We don't look to the model to build this because the caller would
-        # need to know the details of what the HTTP body would need to
-        # look like.
-        parsed_response = {
-            'ResponseMetadata': {'HTTPStatusCode': http_status_code},
-            'Error': {'Message': service_message, 'Code': service_error_code},
-        }
-
-        if service_error_meta is not None:
-            parsed_response['Error'].update(service_error_meta)
-
-        if response_meta is not None:
-            parsed_response['ResponseMetadata'].update(response_meta)
-
-        if modeled_fields is not None:
-            service_model = self.client.meta.service_model
-            shape = service_model.shape_for_error_code(service_error_code)
-            self._validate_response(shape, modeled_fields)
-            parsed_response.update(modeled_fields)
-
-        operation_name = self.client.meta.method_to_api_mapping.get(method)
-        # Note that we do not allow for expected_params while
-        # adding errors into the queue yet.
-        response = {
-            'operation_name': operation_name,
-            'response': (http_response, parsed_response),
-            'expected_params': expected_params,
-        }
-        self._queue.append(response)
+        pass
 
     def assert_no_pending_responses(self):
         """
         Asserts that all expected calls were made.
         """
-        remaining = len(self._queue)
-        if remaining != 0:
-            raise AssertionError(f"{remaining} responses remaining in queue.")
+        pass
 
     def _assert_expected_call_order(self, model, params):
-        if not self._queue:
-            raise UnStubbedResponseError(
-                operation_name=model.name,
-                reason=(
-                    'Unexpected API Call: A call was made but no additional '
-                    'calls expected. Either the API Call was not stubbed or '
-                    'it was called multiple times.'
-                ),
-            )
-
-        name = self._queue[0]['operation_name']
-        if name != model.name:
-            raise StubResponseError(
-                operation_name=model.name,
-                reason=f'Operation mismatch: found response for {name}.',
-            )
+        pass
 
     def _set_account_id_for_endpoint_resolution(self, builtins, **kwargs):
         # Account ID comes from credentials and will try to resolve on endpoint resolution
         # when it's a builtin.  This breaks any stubber in environments where credentials
         # are not available.  We mock it to be a None value so that we don't attempt to
         # resolve credentials.
-        if 'AWS::Auth::AccountId' in builtins:
-            builtins['AWS::Auth::AccountId'] = None
+        pass
 
     def _get_response_handler(self, model, params, context, **kwargs):
-        self._assert_expected_call_order(model, params)
-        # Pop off the entire response once everything has been validated
-        return self._queue.popleft()['response']
+        pass
 
     def _assert_expected_params(self, model, params, context, **kwargs):
-        if self._should_not_stub(context):
-            return
-        self._assert_expected_call_order(model, params)
-        expected_params = self._queue[0]['expected_params']
-        if expected_params is None:
-            return
-
-        # Validate the parameters are equal
-        for param, value in expected_params.items():
-            if param not in params or expected_params[param] != params[param]:
-                raise StubAssertionError(
-                    operation_name=model.name,
-                    reason=(
-                        f'Expected parameters:\n{pformat(expected_params)},\n'
-                        f'but received:\n{pformat(params)}'
-                    ),
-                )
-
-        # Ensure there are no extra params hanging around
-        if sorted(expected_params.keys()) != sorted(params.keys()):
-            raise StubAssertionError(
-                operation_name=model.name,
-                reason=(
-                    f'Expected parameters:\n{pformat(expected_params)},\n'
-                    f'but received:\n{pformat(params)}'
-                ),
-            )
+        pass
 
     def _should_not_stub(self, context):
         # Do not include presign requests when processing stubbed client calls
         # as a presign request will never have an HTTP request sent over the
         # wire for it and therefore not receive a response back.
-        if context and context.get('is_presign_request'):
-            return True
+        pass
 
     def _validate_operation_response(self, operation_name, service_response):
         service_model = self.client.meta.service_model

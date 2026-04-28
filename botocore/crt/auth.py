@@ -147,7 +147,7 @@ class CrtSigV4Auth(BaseSigner):
         )
 
     def _should_sign_header(self, name, **kwargs):
-        return name.lower() not in SIGNED_HEADERS_BLACKLIST
+        pass
 
     def _modify_request_before_signing(self, request):
         # This could be a retry. Make sure the previous
@@ -341,7 +341,7 @@ class CrtSigV4AsymAuth(BaseSigner):
         )
 
     def _should_sign_header(self, name, **kwargs):
-        return name.lower() not in SIGNED_HEADERS_BLACKLIST
+        pass
 
     def _modify_request_before_signing(self, request):
         # This could be a retry. Make sure the previous

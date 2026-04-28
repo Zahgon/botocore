@@ -135,14 +135,7 @@ def instance_cache(func):
     """
 
     def _wrapper(self, *args, **kwargs):
-        key = (func.__name__,) + args
-        for pair in sorted(kwargs.items()):
-            key += pair
-        if key in self._cache:
-            return self._cache[key]
-        data = func(self, *args, **kwargs)
-        self._cache[key] = data
-        return data
+        pass
 
     return _wrapper
 
@@ -270,11 +263,11 @@ class Loader:
 
     @property
     def search_paths(self):
-        return self._search_paths
+        pass
 
     @property
     def extras_types(self):
-        return self._extras_types
+        pass
 
     @instance_cache
     def list_available_services(self, type_name):
@@ -500,8 +493,7 @@ class Loader:
 
         :return: Whether the given path is within the package's data directory.
         """
-        path = os.path.expanduser(os.path.expandvars(path))
-        return path.startswith(self.BUILTIN_DATA_PATH)
+        pass
 
 
 class ExtrasProcessor:

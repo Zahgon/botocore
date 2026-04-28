@@ -139,9 +139,7 @@ class Endpoint:
 
     def _encode_headers(self, headers):
         # In place encoding of headers to utf-8 if they are unicode.
-        for key, value in headers.items():
-            if isinstance(value, str):
-                headers[key] = value.encode('utf-8')
+        pass
 
     def prepare_request(self, request):
         self._encode_headers(request.headers)
@@ -150,17 +148,7 @@ class Endpoint:
     def _calculate_ttl(
         self, response_received_timestamp, date_header, read_timeout
     ):
-        local_timestamp = get_current_datetime()
-        date_conversion = datetime.datetime.strptime(
-            date_header, "%a, %d %b %Y %H:%M:%S %Z"
-        )
-        estimated_skew = date_conversion - response_received_timestamp
-        ttl = (
-            local_timestamp
-            + datetime.timedelta(seconds=read_timeout)
-            + estimated_skew
-        )
-        return ttl.strftime('%Y%m%dT%H%M%SZ')
+        pass
 
     def _set_ttl(self, retries_context, read_timeout, success_response):
         response_date_header = success_response[0].headers.get('Date')

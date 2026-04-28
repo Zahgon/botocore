@@ -161,138 +161,55 @@ class Session:
         invoke_initializers(self)
 
     def _register_components(self):
-        self._register_credential_provider()
-        self._register_token_provider()
-        self._register_data_loader()
-        self._register_endpoint_resolver()
-        self._register_event_emitter()
-        self._register_response_parser_factory()
-        self._register_exceptions_factory()
-        self._register_config_store()
-        self._register_monitor()
-        self._register_default_config_resolver()
-        self._register_smart_defaults_factory()
-        self._register_user_agent_creator()
+        pass
 
     def _register_event_emitter(self):
-        self._components.register_component('event_emitter', self._events)
+        pass
 
     def _register_token_provider(self):
-        self._components.lazy_register_component(
-            'token_provider', self._create_token_resolver
-        )
+        pass
 
     def _create_token_resolver(self):
-        return botocore.tokens.create_token_resolver(self)
+        pass
 
     def _register_credential_provider(self):
-        self._components.lazy_register_component(
-            'credential_provider', self._create_credential_resolver
-        )
+        pass
 
     def _create_credential_resolver(self):
-        return botocore.credentials.create_credential_resolver(
-            self, region_name=self._last_client_region_used
-        )
+        pass
 
     def _register_data_loader(self):
-        self._components.lazy_register_component(
-            'data_loader',
-            lambda: create_loader(self.get_config_variable('data_path')),
-        )
+        pass
 
     def _register_endpoint_resolver(self):
-        def create_default_resolver():
-            loader = self.get_component('data_loader')
-            endpoints, path = loader.load_data_with_path('endpoints')
-            uses_builtin = loader.is_builtin_path(path)
-            return EndpointResolver(endpoints, uses_builtin_data=uses_builtin)
-
-        self._internal_components.lazy_register_component(
-            'endpoint_resolver', create_default_resolver
-        )
+        pass
 
     def _register_default_config_resolver(self):
-        def create_default_config_resolver():
-            loader = self.get_component('data_loader')
-            defaults = loader.load_data('sdk-default-configuration')
-            return DefaultConfigResolver(defaults)
-
-        self._internal_components.lazy_register_component(
-            'default_config_resolver', create_default_config_resolver
-        )
+        pass
 
     def _register_smart_defaults_factory(self):
-        def create_smart_defaults_factory():
-            default_config_resolver = self._get_internal_component(
-                'default_config_resolver'
-            )
-            imds_region_provider = IMDSRegionProvider(session=self)
-            return SmartDefaultsConfigStoreFactory(
-                default_config_resolver, imds_region_provider
-            )
-
-        self._internal_components.lazy_register_component(
-            'smart_defaults_factory', create_smart_defaults_factory
-        )
+        pass
 
     def _register_response_parser_factory(self):
-        self._components.register_component(
-            'response_parser_factory', ResponseParserFactory()
-        )
+        pass
 
     def _register_exceptions_factory(self):
-        self._internal_components.register_component(
-            'exceptions_factory', ClientExceptionsFactory()
-        )
+        pass
 
     def _register_builtin_handlers(self, events):
-        for spec in handlers.BUILTIN_HANDLERS:
-            if len(spec) == 2:
-                event_name, handler = spec
-                self.register(event_name, handler)
-            else:
-                event_name, handler, register_type = spec
-                if register_type is handlers.REGISTER_FIRST:
-                    self._events.register_first(event_name, handler)
-                elif register_type is handlers.REGISTER_LAST:
-                    self._events.register_last(event_name, handler)
+        pass
 
     def _register_config_store(self):
-        config_store_component = ConfigValueStore(
-            mapping=create_botocore_default_config_mapping(self)
-        )
-        self._components.register_component(
-            'config_store', config_store_component
-        )
+        pass
 
     def _register_monitor(self):
-        self._internal_components.lazy_register_component(
-            'monitor', self._create_csm_monitor
-        )
+        pass
 
     def _register_user_agent_creator(self):
-        uas = UserAgentString.from_environment()
-        self._components.register_component('user_agent_creator', uas)
+        pass
 
     def _create_csm_monitor(self):
-        if self.get_config_variable('csm_enabled'):
-            client_id = self.get_config_variable('csm_client_id')
-            host = self.get_config_variable('csm_host')
-            port = self.get_config_variable('csm_port')
-            handler = monitoring.Monitor(
-                adapter=monitoring.MonitorEventAdapter(),
-                publisher=monitoring.SocketPublisher(
-                    socket=socket.socket(socket.AF_INET, socket.SOCK_DGRAM),
-                    host=host,
-                    port=port,
-                    serializer=monitoring.CSMSerializer(
-                        csm_client_id=client_id
-                    ),
-                ),
-            )
-            return handler
-        return None
+        pass
 
     def _get_crt_version(self):
         user_agent_creator = self.get_component('user_agent_creator')
@@ -300,7 +217,7 @@ class Session:
 
     @property
     def available_profiles(self):
-        return list(self._build_profile_map().keys())
+        pass
 
     def _build_profile_map(self):
         # This will build the profile map if it has not been created,
@@ -312,10 +229,7 @@ class Session:
 
     @property
     def profile(self):
-        if self._profile is None:
-            profile = self.get_config_variable('profile')
-            self._profile = profile
-        return self._profile
+        pass
 
     def get_config_variable(self, logical_name, methods=None):
         if methods is not None:
@@ -435,31 +349,7 @@ class Session:
 
         :rtype: dict
         """
-        if self._config is None:
-            try:
-                config_file = self.get_config_variable('config_file')
-                self._config = botocore.configloader.load_config(config_file)
-            except ConfigNotFound:
-                self._config = {'profiles': {}}
-            try:
-                # Now we need to inject the profiles from the
-                # credentials file.  We don't actually need the values
-                # in the creds file, only the profile names so that we
-                # can validate the user is not referring to a nonexistent
-                # profile.
-                cred_file = self.get_config_variable('credentials_file')
-                cred_profiles = botocore.configloader.raw_config_parse(
-                    cred_file
-                )
-                for profile in cred_profiles:
-                    cred_vars = cred_profiles[profile]
-                    if profile not in self._config['profiles']:
-                        self._config['profiles'][profile] = cred_vars
-                    else:
-                        self._config['profiles'][profile].update(cred_vars)
-            except ConfigNotFound:
-                pass
-        return self._config
+        pass
 
     def get_default_client_config(self):
         """Retrieves the default config for creating clients
@@ -479,7 +369,7 @@ class Session:
             clients. If the value is ``None`` then there is no default config
             object attached to the session.
         """
-        self._client_config = client_config
+        pass
 
     def set_credentials(
         self, access_key, secret_key, token=None, account_id=None
@@ -586,7 +476,7 @@ class Session:
         :type data_path: str
         :param data_path: The path to the data you wish to retrieve.
         """
-        return self.get_component('data_loader').load_data(data_path)
+        pass
 
     def get_service_model(self, service_name, api_version=None):
         """Get the service model object.
@@ -649,7 +539,7 @@ class Session:
         Convenience function to quickly configure full debug output
         to go to the console.
         """
-        self.set_stream_logger(logger_name, logging.DEBUG)
+        pass
 
     def set_stream_logger(
         self, logger_name, log_level, stream=None, format_string=None
@@ -675,22 +565,7 @@ class Session:
             ``self.LOG_FORMAT``.
 
         """
-        log = logging.getLogger(logger_name)
-        log.setLevel(logging.DEBUG)
-
-        ch = logging.StreamHandler(stream)
-        ch.setLevel(log_level)
-
-        # create formatter
-        if format_string is None:
-            format_string = self.LOG_FORMAT
-        formatter = logging.Formatter(format_string)
-
-        # add formatter to ch
-        ch.setFormatter(formatter)
-
-        # add ch to logger
-        log.addHandler(ch)
+        pass
 
     def set_file_logger(self, log_level, path, logger_name='botocore'):
         """
@@ -704,21 +579,7 @@ class Session:
         :param path: Path to the log file.  The file will be created
             if it doesn't already exist.
         """
-        log = logging.getLogger(logger_name)
-        log.setLevel(logging.DEBUG)
-
-        # create console handler and set level to debug
-        ch = logging.FileHandler(path)
-        ch.setLevel(log_level)
-
-        # create formatter
-        formatter = logging.Formatter(self.LOG_FORMAT)
-
-        # add formatter to ch
-        ch.setFormatter(formatter)
-
-        # add ch to logger
-        log.addHandler(ch)
+        pass
 
     def register(
         self, event_name, handler, unique_id=None, unique_id_uses_count=False
@@ -797,19 +658,13 @@ class Session:
             ``unique_id_uses_count`` value declared by the very first
             ``register`` call for that ``unique_id``.
         """
-        self._events.unregister(
-            event_name,
-            handler=handler,
-            unique_id=unique_id,
-            unique_id_uses_count=unique_id_uses_count,
-        )
+        pass
 
     def emit(self, event_name, **kwargs):
         return self._events.emit(event_name, **kwargs)
 
     def emit_first_non_none_response(self, event_name, **kwargs):
-        responses = self._events.emit(event_name, **kwargs)
-        return first_non_none_response(responses)
+        pass
 
     def get_component(self, name):
         try:
@@ -835,13 +690,13 @@ class Session:
         # While this method may be called by botocore classes outside of the
         # Session, this method should **never** be used by a class that lives
         # outside of botocore.
-        return self._internal_components.register_component(name, component)
+        pass
 
     def register_component(self, name, component):
         self._components.register_component(name, component)
 
     def lazy_register_component(self, name, component):
-        self._components.lazy_register_component(name, component)
+        pass
 
     @with_current_context()
     def create_client(
@@ -1110,8 +965,7 @@ class Session:
         :rtype: list
         :return: Returns a list of partition names (e.g., ["aws", "aws-cn"])
         """
-        resolver = self._get_internal_component('endpoint_resolver')
-        return resolver.get_available_partitions()
+        pass
 
     def get_partition_for_region(self, region_name):
         """Lists the partition name of a particular region.
@@ -1123,8 +977,7 @@ class Session:
         :rtype: string
         :return: Returns the respective partition name (e.g., aws).
         """
-        resolver = self._get_internal_component('endpoint_resolver')
-        return resolver.get_partition_for_region(region_name)
+        pass
 
     def get_available_regions(
         self, service_name, partition_name='aws', allow_non_regional=False
@@ -1147,19 +1000,7 @@ class Session:
              fips-us-gov-west-1, etc).
         :return: Returns a list of endpoint names (e.g., ["us-east-1"]).
         """
-        resolver = self._get_internal_component('endpoint_resolver')
-        results = []
-        try:
-            service_data = self.get_service_data(service_name)
-            endpoint_prefix = service_data['metadata'].get(
-                'endpointPrefix', service_name
-            )
-            results = resolver.get_available_endpoints(
-                endpoint_prefix, partition_name, allow_non_regional
-            )
-        except UnknownServiceError:
-            pass
-        return results
+        pass
 
     def _get_ignored_credentials(self, aws_session_token, aws_account_id):
         credential_inputs = []
@@ -1224,11 +1065,7 @@ class ComponentLocator:
             pass
 
     def lazy_register_component(self, name, no_arg_factory):
-        self._deferred[name] = no_arg_factory
-        try:
-            del self._components[name]
-        except KeyError:
-            pass
+        pass
 
 
 class SessionVarDict(MutableMapping):
@@ -1262,19 +1099,7 @@ class SessionVarDict(MutableMapping):
         # This backwards compatibility method takes the old session_vars
         # list of tuples and and transforms that into a set of updates to
         # the config_store component.
-        config_chain_builder = ConfigChainFactory(session=self._session)
-        config_name, env_vars, default, typecast = config_options
-        config_store = self._session.get_component('config_store')
-        config_store.set_config_provider(
-            logical_name,
-            config_chain_builder.create_config_chain(
-                instance_name=logical_name,
-                env_var_names=env_vars,
-                config_property_names=config_name,
-                default=default,
-                conversion_func=typecast,
-            ),
-        )
+        pass
 
 
 class SubsetChainConfigFactory:

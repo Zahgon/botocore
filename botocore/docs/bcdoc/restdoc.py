@@ -125,9 +125,7 @@ class ReSTDocument:
 
     def remove_last_doc_string(self):
         # Removes all writes inserted by last doc string
-        if self._last_doc_string is not None:
-            start, end = self._last_doc_string
-            del self._writes[start:end]
+        pass
 
 
 class DocumentStructure(ReSTDocument):
@@ -157,7 +155,7 @@ class DocumentStructure(ReSTDocument):
     @property
     def name(self):
         """The name of the document structure"""
-        return self._name
+        pass
 
     @property
     def path(self):
@@ -165,23 +163,22 @@ class DocumentStructure(ReSTDocument):
         A list of where to find a particular document structure in the
         overlying document structure.
         """
-        return self._path
+        pass
 
     @path.setter
     def path(self, value):
-        self._path = value
+        pass
 
     @property
     def available_sections(self):
-        return list(self._structure)
+        pass
 
     @property
     def context(self):
-        return self._context
+        pass
 
     def _generate_structure(self, section_names):
-        for section_name in section_names:
-            self.add_new_section(section_name)
+        pass
 
     def add_new_section(self, name, context=None):
         """Adds a new section to the current document structure
@@ -215,11 +212,11 @@ class DocumentStructure(ReSTDocument):
         return self._structure[name]
 
     def has_section(self, name):
-        return name in self._structure
+        pass
 
     def delete_section(self, name):
         """Delete a section"""
-        del self._structure[name]
+        pass
 
     def flush_structure(self, docs_link=None):
         """Flushes a doc structure to a ReSTructed string
@@ -267,10 +264,10 @@ class DocumentStructure(ReSTDocument):
         return ''.join(self._writes).encode('utf-8')
 
     def remove_all_sections(self):
-        self._structure = OrderedDict()
+        pass
 
     def clear_text(self):
-        self._writes = []
+        pass
 
     def add_title_section(self, title):
         title_section = self.add_new_section('title')

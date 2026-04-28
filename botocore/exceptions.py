@@ -21,11 +21,7 @@ def _exception_from_packed_args(exception_cls, args=None, kwargs=None):
     # only positional arguments can be provided for __reduce__
     # Ideally, this would also be a class method on the BotoCoreError
     # but instance methods cannot be pickled.
-    if args is None:
-        args = ()
-    if kwargs is None:
-        kwargs = {}
-    return exception_cls(*args, **kwargs)
+    pass
 
 
 class BotoCoreError(Exception):
@@ -534,15 +530,7 @@ class ClientError(Exception):
         self.operation_name = operation_name
 
     def _get_retry_info(self, response):
-        retry_info = ''
-        if 'ResponseMetadata' in response:
-            metadata = response['ResponseMetadata']
-            if metadata.get('MaxAttemptsReached', False):
-                if 'RetryAttempts' in metadata:
-                    retry_info = (
-                        f" (reached max retries: {metadata['RetryAttempts']})"
-                    )
-        return retry_info
+        pass
 
     def __reduce__(self):
         # Subclasses of ClientError's are dynamically generated and

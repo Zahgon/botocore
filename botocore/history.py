@@ -27,13 +27,13 @@ class HistoryRecorder:
         self._handlers = []
 
     def enable(self):
-        self._enabled = True
+        pass
 
     def disable(self):
-        self._enabled = False
+        pass
 
     def add_handler(self, handler):
-        self._handlers.append(handler)
+        pass
 
     def record(self, event_type, payload, source='BOTOCORE'):
         if self._enabled and self._handlers:

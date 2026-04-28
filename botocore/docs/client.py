@@ -27,9 +27,7 @@ from botocore.docs.utils import DocumentedShape, get_official_service_name
 
 
 def _allowlist_generate_presigned_url(method_name, service_name, **kwargs):
-    if method_name != 'generate_presigned_url':
-        return None
-    return service_name in ['s3']
+    pass
 
 
 class ClientDocumenter:

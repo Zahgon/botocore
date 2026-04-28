@@ -277,75 +277,22 @@ class HierarchicalEmitter(BaseEventHooks):
     def _register(
         self, event_name, handler, unique_id=None, unique_id_uses_count=False
     ):
-        self._register_section(
-            event_name,
-            handler,
-            unique_id,
-            unique_id_uses_count,
-            section=_MIDDLE,
-        )
+        pass
 
     def _register_first(
         self, event_name, handler, unique_id=None, unique_id_uses_count=False
     ):
-        self._register_section(
-            event_name,
-            handler,
-            unique_id,
-            unique_id_uses_count,
-            section=_FIRST,
-        )
+        pass
 
     def _register_last(
         self, event_name, handler, unique_id, unique_id_uses_count=False
     ):
-        self._register_section(
-            event_name, handler, unique_id, unique_id_uses_count, section=_LAST
-        )
+        pass
 
     def _register_section(
         self, event_name, handler, unique_id, unique_id_uses_count, section
     ):
-        if unique_id is not None:
-            if unique_id in self._unique_id_handlers:
-                # We've already registered a handler using this unique_id
-                # so we don't need to register it again.
-                count = self._unique_id_handlers[unique_id].get('count', None)
-                if unique_id_uses_count:
-                    if not count:
-                        raise ValueError(
-                            f"Initial registration of  unique id {unique_id} was "
-                            "specified to use a counter. Subsequent register "
-                            "calls to unique id must specify use of a counter "
-                            "as well."
-                        )
-                    else:
-                        self._unique_id_handlers[unique_id]['count'] += 1
-                else:
-                    if count:
-                        raise ValueError(
-                            f"Initial registration of unique id {unique_id} was "
-                            "specified to not use a counter. Subsequent "
-                            "register calls to unique id must specify not to "
-                            "use a counter as well."
-                        )
-                return
-            else:
-                # Note that the trie knows nothing about the unique
-                # id.  We track uniqueness in this class via the
-                # _unique_id_handlers.
-                self._handlers.append_item(
-                    event_name, handler, section=section
-                )
-                unique_id_handler_item = {'handler': handler}
-                if unique_id_uses_count:
-                    unique_id_handler_item['count'] = 1
-                self._unique_id_handlers[unique_id] = unique_id_handler_item
-        else:
-            self._handlers.append_item(event_name, handler, section=section)
-        # Super simple caching strategy for now, if we change the registrations
-        # clear the cache.  This has the opportunity for smarter invalidations.
-        self._lookup_cache = {}
+        pass
 
     def unregister(
         self,
@@ -354,41 +301,7 @@ class HierarchicalEmitter(BaseEventHooks):
         unique_id=None,
         unique_id_uses_count=False,
     ):
-        if unique_id is not None:
-            try:
-                count = self._unique_id_handlers[unique_id].get('count', None)
-            except KeyError:
-                # There's no handler matching that unique_id so we have
-                # nothing to unregister.
-                return
-            if unique_id_uses_count:
-                if count is None:
-                    raise ValueError(
-                        f"Initial registration of unique id {unique_id} was specified to "
-                        "use a counter. Subsequent unregister calls to unique "
-                        "id must specify use of a counter as well."
-                    )
-                elif count == 1:
-                    handler = self._unique_id_handlers.pop(unique_id)[
-                        'handler'
-                    ]
-                else:
-                    self._unique_id_handlers[unique_id]['count'] -= 1
-                    return
-            else:
-                if count:
-                    raise ValueError(
-                        f"Initial registration of unique id {unique_id} was specified "
-                        "to not use a counter. Subsequent unregister calls "
-                        "to unique id must specify not to use a counter as "
-                        "well."
-                    )
-                handler = self._unique_id_handlers.pop(unique_id)['handler']
-        try:
-            self._handlers.remove_item(event_name, handler)
-            self._lookup_cache = {}
-        except ValueError:
-            pass
+        pass
 
     def __copy__(self):
         new_instance = self.__class__()
@@ -446,10 +359,7 @@ class EventAliaser(BaseEventHooks):
         unique_id=None,
         unique_id_uses_count=False,
     ):
-        aliased_event_name = self._alias_event_name(event_name)
-        return self._emitter.unregister(
-            aliased_event_name, handler, unique_id, unique_id_uses_count
-        )
+        pass
 
     def _alias_event_name(self, event_name):
         if event_name in self._alias_name_cache:
@@ -540,18 +450,7 @@ class _PrefixTrie:
         If a value is already associated with that key, the new
         value is appended to the list for the key.
         """
-        key_parts = key.split('.')
-        current = self._root
-        for part in key_parts:
-            if part not in current['children']:
-                new_child = {'chunk': part, 'values': None, 'children': {}}
-                current['children'][part] = new_child
-                current = new_child
-            else:
-                current = current['children'][part]
-        if current['values'] is None:
-            current['values'] = NodeList([], [], [])
-        current['values'][section].append(value)
+        pass
 
     def prefix_search(self, key):
         """Collect all items that are prefixes of key.
@@ -607,33 +506,10 @@ class _PrefixTrie:
         ``ValueError`` will be raised.
 
         """
-        key_parts = key.split('.')
-        current = self._root
-        self._remove_item(current, key_parts, value, index=0)
+        pass
 
     def _remove_item(self, current_node, key_parts, value, index):
-        if current_node is None:
-            return
-        elif index < len(key_parts):
-            next_node = current_node['children'].get(key_parts[index])
-            if next_node is not None:
-                self._remove_item(next_node, key_parts, value, index + 1)
-                if index == len(key_parts) - 1:
-                    node_list = next_node['values']
-                    if value in node_list.first:
-                        node_list.first.remove(value)
-                    elif value in node_list.middle:
-                        node_list.middle.remove(value)
-                    elif value in node_list.last:
-                        node_list.last.remove(value)
-                if not next_node['children'] and not next_node['values']:
-                    # Then this is a leaf node with no values so
-                    # we can just delete this link from the parent node.
-                    # This makes subsequent search faster in the case
-                    # where a key does not exist.
-                    del current_node['children'][key_parts[index]]
-            else:
-                raise ValueError(f"key is not in trie: {'.'.join(key_parts)}")
+        pass
 
     def __copy__(self):
         # The fact that we're using a nested dict under the covers
@@ -649,12 +525,4 @@ class _PrefixTrie:
         # We can't use copy.deepcopy because we actually only want to copy
         # the structure of the trie, not the handlers themselves.
         # Each node has a chunk, children, and values.
-        copied_node = {}
-        for key, value in node.items():
-            if isinstance(value, NodeList):
-                copied_node[key] = copy.copy(value)
-            elif isinstance(value, dict):
-                copied_node[key] = self._recursive_copy(value)
-            else:
-                copied_node[key] = value
-        return copied_node
+        pass

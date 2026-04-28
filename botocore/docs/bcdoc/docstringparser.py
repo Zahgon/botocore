@@ -47,10 +47,10 @@ class DocStringParser(HTMLParser):
         self.tree = HTMLTree(self.doc)
 
     def handle_starttag(self, tag, attrs):
-        self.tree.add_tag(tag, attrs=attrs)
+        pass
 
     def handle_endtag(self, tag):
-        self.tree.add_tag(tag, is_start=False)
+        pass
 
     def handle_data(self, data):
         self.tree.add_data(data)
@@ -70,24 +70,10 @@ class HTMLTree:
         self.unhandled_tags = []
 
     def add_tag(self, tag, attrs=None, is_start=True):
-        if not self._doc_has_handler(tag, is_start):
-            self.unhandled_tags.append(tag)
-            return
-
-        if is_start:
-            node = TagNode(tag, attrs)
-            self.current_node.add_child(node)
-            self.current_node = node
-        else:
-            self.current_node = self.current_node.parent
+        pass
 
     def _doc_has_handler(self, tag, is_start):
-        if is_start:
-            handler_name = f'start_{tag}'
-        else:
-            handler_name = f'end_{tag}'
-
-        return hasattr(self.doc.style, handler_name)
+        pass
 
     def add_data(self, data):
         self.current_node.add_child(DataNode(data))
@@ -269,10 +255,7 @@ class DataNode(Node):
 
     @property
     def data(self):
-        return (
-            f'{self._leading_whitespace}{self._stripped_data}'
-            f'{self._trailing_whitespace}'
-        )
+        pass
 
     def is_whitespace(self):
         return self._stripped_data == '' and (

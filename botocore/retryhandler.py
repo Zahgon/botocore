@@ -53,14 +53,7 @@ def delay_exponential(base, growth_factor, attempts):
     raised.
 
     """
-    if base == 'rand':
-        base = random.random()
-    elif base <= 0:
-        raise ValueError(
-            f"The 'base' param must be greater than 0, got: {base}"
-        )
-    time_to_sleep = base * (growth_factor ** (attempts - 1))
-    return time_to_sleep
+    pass
 
 
 def create_exponential_delay_function(base, growth_factor):
@@ -302,22 +295,7 @@ class MaxAttemptsDecorator(BaseChecker):
             return False
 
     def _should_retry(self, attempt_number, response, caught_exception):
-        if self._retryable_exceptions and attempt_number < self._max_attempts:
-            try:
-                return self._checker(
-                    attempt_number, response, caught_exception
-                )
-            except self._retryable_exceptions as e:
-                logger.debug(
-                    "retry needed, retryable exception caught: %s",
-                    e,
-                    exc_info=True,
-                )
-                return True
-        else:
-            # If we've exceeded the max attempts we just let the exception
-            # propagate if one has occurred.
-            return self._checker(attempt_number, response, caught_exception)
+        pass
 
 
 class HTTPStatusCodeChecker(BaseChecker):
@@ -325,14 +303,7 @@ class HTTPStatusCodeChecker(BaseChecker):
         self._status_code = status_code
 
     def _check_response(self, attempt_number, response):
-        if response[0].status_code == self._status_code:
-            logger.debug(
-                "retry needed: retryable HTTP status code received: %s",
-                self._status_code,
-            )
-            return True
-        else:
-            return False
+        pass
 
 
 class ServiceErrorCodeChecker(BaseChecker):
@@ -341,17 +312,7 @@ class ServiceErrorCodeChecker(BaseChecker):
         self._error_code = error_code
 
     def _check_response(self, attempt_number, response):
-        if response[0].status_code == self._status_code:
-            actual_error_code = response[1].get('Error', {}).get('Code')
-            if actual_error_code == self._error_code:
-                logger.debug(
-                    "retry needed: matching HTTP status and error code seen: "
-                    "%s, %s",
-                    self._status_code,
-                    self._error_code,
-                )
-                return True
-        return False
+        pass
 
 
 class MultiChecker(BaseChecker):
@@ -374,28 +335,7 @@ class CRC32Checker(BaseChecker):
         self._header_name = header
 
     def _check_response(self, attempt_number, response):
-        http_response = response[0]
-        expected_crc = http_response.headers.get(self._header_name)
-        if expected_crc is None:
-            logger.debug(
-                "crc32 check skipped, the %s header is not "
-                "in the http response.",
-                self._header_name,
-            )
-        else:
-            actual_crc32 = crc32(response[0].content) & 0xFFFFFFFF
-            if not actual_crc32 == int(expected_crc):
-                logger.debug(
-                    "retry needed: crc32 check failed, expected != actual: "
-                    "%s != %s",
-                    int(expected_crc),
-                    actual_crc32,
-                )
-                raise ChecksumError(
-                    checksum_type='crc32',
-                    expected_checksum=int(expected_crc),
-                    actual_checksum=actual_crc32,
-                )
+        pass
 
 
 class ExceptionRaiser(BaseChecker):

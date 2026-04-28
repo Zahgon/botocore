@@ -225,32 +225,20 @@ class PageIterator:
 
     @property
     def result_keys(self):
-        return self._result_keys
+        pass
 
     @property
     def resume_token(self):
         """Token to specify to resume pagination."""
-        return self._resume_token
+        pass
 
     @resume_token.setter
     def resume_token(self, value):
-        if not isinstance(value, dict):
-            raise ValueError(f"Bad starting token: {value}")
-
-        if 'boto_truncate_amount' in value:
-            token_keys = sorted(self._input_token + ['boto_truncate_amount'])
-        else:
-            token_keys = sorted(self._input_token)
-        dict_keys = sorted(value.keys())
-
-        if token_keys == dict_keys:
-            self._resume_token = self._token_encoder.encode(value)
-        else:
-            raise ValueError(f"Bad starting token: {value}")
+        pass
 
     @property
     def non_aggregate_part(self):
-        return self._non_aggregate_part
+        pass
 
     def __iter__(self):
         current_kwargs = self._op_kwargs
@@ -360,71 +348,25 @@ class PageIterator:
         return self._method(**current_kwargs)
 
     def _extract_parsed_response(self, response):
-        return response
+        pass
 
     def _record_non_aggregate_key_values(self, response):
-        non_aggregate_keys = {}
-        for expression in self._non_aggregate_key_exprs:
-            result = expression.search(response)
-            set_value_from_jmespath(
-                non_aggregate_keys, expression.expression, result
-            )
-        self._non_aggregate_part = non_aggregate_keys
+        pass
 
     def _inject_starting_params(self, op_kwargs):
         # If the user has specified a starting token we need to
         # inject that into the operation's kwargs.
-        if self._starting_token is not None:
-            # Don't need to do anything special if there is no starting
-            # token specified.
-            next_token = self._parse_starting_token()[0]
-            self._inject_token_into_kwargs(op_kwargs, next_token)
-        if self._page_size is not None:
-            # Pass the page size as the parameter name for limiting
-            # page size, also known as the limit_key.
-            op_kwargs[self._limit_key] = self._page_size
+        pass
 
     def _inject_token_into_kwargs(self, op_kwargs, next_token):
-        for name, token in next_token.items():
-            if (token is not None) and (token != 'None'):
-                op_kwargs[name] = token
-            elif name in op_kwargs:
-                del op_kwargs[name]
+        pass
 
     def _handle_first_request(
         self, parsed, primary_result_key, starting_truncation
     ):
         # If the payload is an array or string, we need to slice into it
         # and only return the truncated amount.
-        starting_truncation = self._parse_starting_token()[1]
-        all_data = primary_result_key.search(parsed)
-        if isinstance(all_data, (list, str)):
-            data = all_data[starting_truncation:]
-        else:
-            data = None
-        set_value_from_jmespath(parsed, primary_result_key.expression, data)
-        # We also need to truncate any secondary result keys
-        # because they were not truncated in the previous last
-        # response.
-        for token in self.result_keys:
-            if token == primary_result_key:
-                continue
-            sample = token.search(parsed)
-            if isinstance(sample, list):
-                empty_value = []
-            elif isinstance(sample, str):
-                empty_value = ''
-            elif isinstance(sample, (int, float)):
-                # Even though we may be resuming from a truncated page, we
-                # still start from the actual numeric secondary result. For
-                # DynamoDB's Count/ScannedCount, this will still show how many
-                # items the server evaluated, even if the client is truncating
-                # due to a StartingToken.
-                empty_value = sample
-            else:
-                empty_value = None
-            set_value_from_jmespath(parsed, token.expression, empty_value)
-        return starting_truncation
+        pass
 
     def _truncate_response(
         self,
@@ -434,166 +376,33 @@ class PageIterator:
         starting_truncation,
         next_token,
     ):
-        original = primary_result_key.search(parsed)
-        if original is None:
-            original = []
-        amount_to_keep = len(original) - truncate_amount
-        truncated = original[:amount_to_keep]
-        set_value_from_jmespath(
-            parsed, primary_result_key.expression, truncated
-        )
-        # The issue here is that even though we know how much we've truncated
-        # we need to account for this globally including any starting
-        # left truncation. For example:
-        # Raw response: [0,1,2,3]
-        # Starting index: 1
-        # Max items: 1
-        # Starting left truncation: [1, 2, 3]
-        # End right truncation for max items: [1]
-        # However, even though we only kept 1, this is post
-        # left truncation so the next starting index should be 2, not 1
-        # (left_truncation + amount_to_keep).
-        next_token['boto_truncate_amount'] = (
-            amount_to_keep + starting_truncation
-        )
-        self.resume_token = next_token
+        pass
 
     def _get_next_token(self, parsed):
-        if self._more_results is not None:
-            if not self._more_results.search(parsed):
-                return {}
-        next_tokens = {}
-        for output_token, input_key in zip(
-            self._output_token, self._input_token
-        ):
-            next_token = output_token.search(parsed)
-            # We do not want to include any empty strings as actual tokens.
-            # Treat them as None.
-            if next_token:
-                next_tokens[input_key] = next_token
-            else:
-                next_tokens[input_key] = None
-        return next_tokens
+        pass
 
     def result_key_iters(self):
-        teed_results = tee(self, len(self.result_keys))
-        return [
-            ResultKeyIterator(i, result_key)
-            for i, result_key in zip(teed_results, self.result_keys)
-        ]
+        pass
 
     def build_full_result(self):
-        complete_result = {}
-        for response in self:
-            page = response
-            # We want to try to catch operation object pagination
-            # and format correctly for those. They come in the form
-            # of a tuple of two elements: (http_response, parsed_responsed).
-            # We want the parsed_response as that is what the page iterator
-            # uses. We can remove it though once operation objects are removed.
-            if isinstance(response, tuple) and len(response) == 2:
-                page = response[1]
-            # We're incrementally building the full response page
-            # by page.  For each page in the response we need to
-            # inject the necessary components from the page
-            # into the complete_result.
-            for result_expression in self.result_keys:
-                # In order to incrementally update a result key
-                # we need to search the existing value from complete_result,
-                # then we need to search the _current_ page for the
-                # current result key value.  Then we append the current
-                # value onto the existing value, and re-set that value
-                # as the new value.
-                result_value = result_expression.search(page)
-                if result_value is None:
-                    continue
-                existing_value = result_expression.search(complete_result)
-                if existing_value is None:
-                    # Set the initial result
-                    set_value_from_jmespath(
-                        complete_result,
-                        result_expression.expression,
-                        result_value,
-                    )
-                    continue
-                # Now both result_value and existing_value contain something
-                if isinstance(result_value, list):
-                    existing_value.extend(result_value)
-                elif isinstance(result_value, (int, float, str)):
-                    # Modify the existing result with the sum or concatenation
-                    set_value_from_jmespath(
-                        complete_result,
-                        result_expression.expression,
-                        existing_value + result_value,
-                    )
-        merge_dicts(complete_result, self.non_aggregate_part)
-        if self.resume_token is not None:
-            complete_result['NextToken'] = self.resume_token
-        return complete_result
+        pass
 
     def _parse_starting_token(self):
-        if self._starting_token is None:
-            return None
-
-        # The starting token is a dict passed as a base64 encoded string.
-        next_token = self._starting_token
-        try:
-            next_token = self._token_decoder.decode(next_token)
-            index = 0
-            if 'boto_truncate_amount' in next_token:
-                index = next_token.get('boto_truncate_amount')
-                del next_token['boto_truncate_amount']
-        except (ValueError, TypeError):
-            next_token, index = self._parse_starting_token_deprecated()
-        return next_token, index
+        pass
 
     def _parse_starting_token_deprecated(self):
         """
         This handles parsing of old style starting tokens, and attempts to
         coerce them into the new style.
         """
-        log.debug(
-            "Attempting to fall back to old starting token parser. For token: %s",
-            self._starting_token,
-        )
-        if self._starting_token is None:
-            return None
-
-        parts = self._starting_token.split('___')
-        next_token = []
-        index = 0
-        if len(parts) == len(self._input_token) + 1:
-            try:
-                index = int(parts.pop())
-            except ValueError:
-                # This doesn't look like a valid old-style token, so we're
-                # passing it along as an opaque service token.
-                parts = [self._starting_token]
-
-        for part in parts:
-            if part == 'None':
-                next_token.append(None)
-            else:
-                next_token.append(part)
-        return self._convert_deprecated_starting_token(next_token), index
+        pass
 
     def _convert_deprecated_starting_token(self, deprecated_token):
         """
         This attempts to convert a deprecated starting token into the new
         style.
         """
-        len_deprecated_token = len(deprecated_token)
-        len_input_token = len(self._input_token)
-        if len_deprecated_token > len_input_token:
-            raise ValueError(f"Bad starting token: {self._starting_token}")
-        elif len_deprecated_token < len_input_token:
-            log.debug(
-                "Old format starting token does not contain all input "
-                "tokens. Setting the rest, in order, as None."
-            )
-            for i in range(len_input_token - len_deprecated_token):
-                deprecated_token.append(None)
-        return dict(zip(self._input_token, deprecated_token))
+        pass
 
 
 class Paginator:
@@ -614,44 +423,25 @@ class Paginator:
 
     @property
     def result_keys(self):
-        return self._result_keys
+        pass
 
     def _get_non_aggregate_keys(self, config):
-        keys = []
-        for key in config.get('non_aggregate_keys', []):
-            keys.append(jmespath.compile(key))
-        return keys
+        pass
 
     def _get_output_tokens(self, config):
-        output = []
-        output_token = config['output_token']
-        if not isinstance(output_token, list):
-            output_token = [output_token]
-        for config in output_token:
-            output.append(jmespath.compile(config))
-        return output
+        pass
 
     def _get_input_tokens(self, config):
-        input_token = self._pagination_cfg['input_token']
-        if not isinstance(input_token, list):
-            input_token = [input_token]
-        return input_token
+        pass
 
     def _get_more_results_token(self, config):
-        more_results = config.get('more_results')
-        if more_results is not None:
-            return jmespath.compile(more_results)
+        pass
 
     def _get_result_keys(self, config):
-        result_key = config.get('result_key')
-        if result_key is not None:
-            if not isinstance(result_key, list):
-                result_key = [result_key]
-            result_key = [jmespath.compile(rk) for rk in result_key]
-            return result_key
+        pass
 
     def _get_limit_key(self, config):
-        return config.get('limit_key')
+        pass
 
     def paginate(self, **kwargs):
         """Create paginator object for an operation.

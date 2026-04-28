@@ -42,12 +42,7 @@ class AWSHTTPResponse(HTTPResponse):
         HTTPResponse.__init__(self, *args, **kwargs)
 
     def _read_status(self):
-        if self._status_tuple is not None:
-            status_tuple = self._status_tuple
-            self._status_tuple = None
-            return status_tuple
-        else:
-            return HTTPResponse._read_status(self)
+        pass
 
 
 class AWSConnection:
@@ -85,68 +80,16 @@ class AWSConnection:
         self.response_class = self._original_response_cls
 
     def request(self, method, url, body=None, headers=None, *args, **kwargs):
-        if headers is None:
-            headers = {}
-        self._response_received = False
-        if headers.get('Expect', b'') == b'100-continue':
-            self._expect_header_set = True
-        else:
-            self._expect_header_set = False
-            self.response_class = self._original_response_cls
-        rval = super().request(method, url, body, headers, *args, **kwargs)
-        self._expect_header_set = False
-        return rval
+        pass
 
     def _convert_to_bytes(self, mixed_buffer):
         # Take a list of mixed str/bytes and convert it
         # all into a single bytestring.
         # Any str will be encoded as utf-8.
-        bytes_buffer = []
-        for chunk in mixed_buffer:
-            if isinstance(chunk, str):
-                bytes_buffer.append(chunk.encode('utf-8'))
-            else:
-                bytes_buffer.append(chunk)
-        msg = b"\r\n".join(bytes_buffer)
-        return msg
+        pass
 
     def _send_output(self, message_body=None, *args, **kwargs):
-        self._buffer.extend((b"", b""))
-        msg = self._convert_to_bytes(self._buffer)
-        del self._buffer[:]
-        # If msg and message_body are sent in a single send() call,
-        # it will avoid performance problems caused by the interaction
-        # between delayed ack and the Nagle algorithm.
-        if isinstance(message_body, bytes):
-            msg += message_body
-            message_body = None
-        self.send(msg)
-        if self._expect_header_set:
-            # This is our custom behavior.  If the Expect header was
-            # set, it will trigger this custom behavior.
-            logger.debug("Waiting for 100 Continue response.")
-            # Wait for 1 second for the server to send a response.
-            if urllib3.util.wait_for_read(self.sock, 1):
-                self._handle_expect_response(message_body)
-                return
-            else:
-                # From the RFC:
-                # Because of the presence of older implementations, the
-                # protocol allows ambiguous situations in which a client may
-                # send "Expect: 100-continue" without receiving either a 417
-                # (Expectation Failed) status or a 100 (Continue) status.
-                # Therefore, when a client sends this header field to an origin
-                # server (possibly via a proxy) from which it has never seen a
-                # 100 (Continue) status, the client SHOULD NOT wait for an
-                # indefinite period before sending the request body.
-                logger.debug(
-                    "No response seen from server, continuing to "
-                    "send the response body."
-                )
-        if message_body is not None:
-            # message_body was not a string (i.e. it is a file), and
-            # we must run the risk of Nagle.
-            self.send(message_body)
+        pass
 
     def _consume_headers(self, fp):
         # Most servers (including S3) will just return
@@ -156,57 +99,16 @@ class AWSConnection:
         # Connection: keep-alive header.  To account for this
         # we'll read until we read '\r\n', and ignore any headers
         # that come immediately after the 100 continue response.
-        current = None
-        while current != b'\r\n':
-            current = fp.readline()
+        pass
 
     def _handle_expect_response(self, message_body):
         # This is called when we sent the request headers containing
         # an Expect: 100-continue header and received a response.
         # We now need to figure out what to do.
-        fp = self.sock.makefile('rb', 0)
-        try:
-            maybe_status_line = fp.readline()
-            parts = maybe_status_line.split(None, 2)
-            if self._is_100_continue_status(maybe_status_line):
-                self._consume_headers(fp)
-                logger.debug(
-                    "100 Continue response seen, now sending request body."
-                )
-                self._send_message_body(message_body)
-            elif len(parts) == 3 and parts[0].startswith(b'HTTP/'):
-                # From the RFC:
-                # Requirements for HTTP/1.1 origin servers:
-                #
-                # - Upon receiving a request which includes an Expect
-                #   request-header field with the "100-continue"
-                #   expectation, an origin server MUST either respond with
-                #   100 (Continue) status and continue to read from the
-                #   input stream, or respond with a final status code.
-                #
-                # So if we don't get a 100 Continue response, then
-                # whatever the server has sent back is the final response
-                # and don't send the message_body.
-                logger.debug(
-                    "Received a non 100 Continue response "
-                    "from the server, NOT sending request body."
-                )
-                status_tuple = (
-                    parts[0].decode('ascii'),
-                    int(parts[1]),
-                    parts[2].decode('ascii'),
-                )
-                response_class = functools.partial(
-                    AWSHTTPResponse, status_tuple=status_tuple
-                )
-                self.response_class = response_class
-                self._response_received = True
-        finally:
-            fp.close()
+        pass
 
     def _send_message_body(self, message_body):
-        if message_body is not None:
-            self.send(message_body)
+        pass
 
     def send(self, str):
         if self._response_received:
@@ -223,13 +125,7 @@ class AWSConnection:
         return super().send(str)
 
     def _is_100_continue_status(self, maybe_status_line):
-        parts = maybe_status_line.split(None, 2)
-        # Check for HTTP/<version> 100 Continue\r\n or HTTP/<version> 100\r\n
-        return (
-            len(parts) >= 2
-            and parts[0].startswith(b'HTTP/')
-            and parts[1] == b'100'
-        )
+        pass
 
 
 class AWSHTTPConnection(AWSConnection, HTTPConnection):
@@ -482,10 +378,7 @@ class AWSRequest:
 
     @property
     def body(self):
-        body = self.prepare().body
-        if isinstance(body, str):
-            body = body.encode('utf-8')
-        return body
+        pass
 
 
 class AWSPreparedRequest:
@@ -563,15 +456,7 @@ class AWSResponse:
     @property
     def content(self):
         """Content of the response as bytes."""
-
-        if self._content is None:
-            # Read the contents.
-            # NOTE: requests would attempt to call stream and fall back
-            # to a custom generator that would call read in a loop, but
-            # we don't rely on this behavior
-            self._content = b''.join(self.raw.stream()) or b''
-
-        return self._content
+        pass
 
     @property
     def text(self):
@@ -581,11 +466,7 @@ class AWSResponse:
         response content into a proper text type. If the encoding is not
         present in the headers, UTF-8 is used as a default.
         """
-        encoding = botocore.utils.get_encoding_from_headers(self.headers)
-        if encoding:
-            return self.content.decode(encoding)
-        else:
-            return self.content.decode('utf-8')
+        pass
 
 
 class _HeaderKey:

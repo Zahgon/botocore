@@ -56,9 +56,7 @@ class LazyLoadedDocstring(str):
         and that is where we override the method to generate and return the
         docstrings.
         """
-        if self._docstring is None:
-            self._generate()
-        return self._docstring.expandtabs(tabsize)
+        pass
 
     def __str__(self):
         return self._generate()
@@ -68,30 +66,22 @@ class LazyLoadedDocstring(str):
 
     def _generate(self):
         # Generate the docstring if it is not already cached.
-        if self._docstring is None:
-            self._docstring = self._create_docstring()
-        return self._docstring
+        pass
 
     def _create_docstring(self):
-        docstring_structure = DocumentStructure('docstring', target='html')
-        # Call the document method function with the args and kwargs
-        # passed to the class.
-        self._write_docstring(
-            docstring_structure, *self._gen_args, **self._gen_kwargs
-        )
-        return docstring_structure.flush_structure().decode('utf-8')
+        pass
 
 
 class ClientMethodDocstring(LazyLoadedDocstring):
     def _write_docstring(self, *args, **kwargs):
-        document_model_driven_method(*args, **kwargs)
+        pass
 
 
 class WaiterDocstring(LazyLoadedDocstring):
     def _write_docstring(self, *args, **kwargs):
-        document_wait_method(*args, **kwargs)
+        pass
 
 
 class PaginatorDocstring(LazyLoadedDocstring):
     def _write_docstring(self, *args, **kwargs):
-        document_paginate_method(*args, **kwargs)
+        pass

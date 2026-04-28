@@ -116,12 +116,6 @@ def with_current_context(hook=None):
 
     def decorator(func):
         @wraps(func)
-        def wrapper(*args, **kwargs):
-            with start_as_current_context():
-                if hook:
-                    hook()
-                return func(*args, **kwargs)
-
-        return wrapper
+        pass
 
     return decorator

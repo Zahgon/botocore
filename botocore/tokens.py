@@ -40,25 +40,19 @@ logger = logging.getLogger(__name__)
 
 
 def _utc_now():
-    return datetime.now(tzutc())
+    pass
 
 
 def create_token_resolver(session):
-    providers = [
-        ScopedEnvTokenProvider(session),
-        SSOTokenProvider(session),
-    ]
-    return TokenProviderChain(providers=providers)
+    pass
 
 
 def _serialize_utc_timestamp(obj):
-    if isinstance(obj, datetime):
-        return obj.strftime("%Y-%m-%dT%H:%M:%SZ")
-    return obj
+    pass
 
 
 def _sso_json_dumps(obj):
-    return json.dumps(obj, default=_serialize_utc_timestamp)
+    pass
 
 
 class FrozenAuthToken(NamedTuple):
@@ -249,84 +243,20 @@ class SSOTokenProvider:
 
     @CachedProperty
     def _sso_config(self):
-        return self._load_sso_config()
+        pass
 
     @CachedProperty
     def _client(self):
-        config = Config(
-            region_name=self._sso_config["sso_region"],
-            signature_version=UNSIGNED,
-        )
-        return create_nested_client(self._session, "sso-oidc", config=config)
+        pass
 
     def _attempt_create_token(self, token):
-        response = self._client.create_token(
-            grantType=self._GRANT_TYPE,
-            clientId=token["clientId"],
-            clientSecret=token["clientSecret"],
-            refreshToken=token["refreshToken"],
-        )
-        expires_in = timedelta(seconds=response["expiresIn"])
-        new_token = {
-            "startUrl": self._sso_config["sso_start_url"],
-            "region": self._sso_config["sso_region"],
-            "accessToken": response["accessToken"],
-            "expiresAt": self._now() + expires_in,
-            # Cache the registration alongside the token
-            "clientId": token["clientId"],
-            "clientSecret": token["clientSecret"],
-            "registrationExpiresAt": token["registrationExpiresAt"],
-        }
-        if "refreshToken" in response:
-            new_token["refreshToken"] = response["refreshToken"]
-        logger.info("SSO Token refresh succeeded")
-        return new_token
+        pass
 
     def _refresh_access_token(self, token):
-        keys = (
-            "refreshToken",
-            "clientId",
-            "clientSecret",
-            "registrationExpiresAt",
-        )
-        missing_keys = [k for k in keys if k not in token]
-        if missing_keys:
-            msg = f"Unable to refresh SSO token: missing keys: {missing_keys}"
-            logger.info(msg)
-            return None
-
-        expiry = dateutil.parser.parse(token["registrationExpiresAt"])
-        if total_seconds(expiry - self._now()) <= 0:
-            logger.info("SSO token registration expired at %s", expiry)
-            return None
-
-        try:
-            return self._attempt_create_token(token)
-        except ClientError:
-            logger.warning("SSO token refresh attempt failed", exc_info=True)
-            return None
+        pass
 
     def _refresher(self):
-        start_url = self._sso_config["sso_start_url"]
-        session_name = self._sso_config["session_name"]
-        logger.info("Loading cached SSO token for %s", session_name)
-        token_dict = self._token_loader(start_url, session_name=session_name)
-        expiration = dateutil.parser.parse(token_dict["expiresAt"])
-        logger.debug("Cached SSO token expires at %s", expiration)
-
-        remaining = total_seconds(expiration - self._now())
-        if remaining < self._REFRESH_WINDOW:
-            new_token_dict = self._refresh_access_token(token_dict)
-            if new_token_dict is not None:
-                token_dict = new_token_dict
-                expiration = token_dict["expiresAt"]
-                self._token_loader.save_token(
-                    start_url, token_dict, session_name=session_name
-                )
-
-        return FrozenAuthToken(
-            token_dict["accessToken"], expiration=expiration
-        )
+        pass
 
     def load_token(self, **kwargs):
         if self._sso_config is None:

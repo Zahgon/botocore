@@ -190,8 +190,7 @@ class ClientCreator:
         return service_client
 
     def create_client_class(self, service_name, api_version=None):
-        service_model = self._load_service_model(service_name, api_version)
-        return self._create_client_class(service_name, service_model)
+        pass
 
     def _create_client_class(self, service_name, service_model):
         class_attributes = self._create_methods(service_model)
@@ -311,13 +310,7 @@ class ClientCreator:
         return copied_args
 
     def _get_retry_mode(self, client, config_store):
-        client_retries = client.meta.config.retries
-        if (
-            client_retries is not None
-            and client_retries.get('mode') is not None
-        ):
-            return client_retries['mode']
-        return config_store.get_config_variable('retry_mode') or 'legacy'
+        pass
 
     def _register_endpoint_discovery(self, client, endpoint_url, config):
         if endpoint_url is not None:
@@ -371,13 +364,7 @@ class ClientCreator:
     def _register_eventbridge_events(
         self, client, endpoint_bridge, endpoint_url
     ):
-        if client.meta.service_model.service_name != 'events':
-            return
-        EventbridgeSignerSetter(
-            endpoint_resolver=self._endpoint_resolver,
-            region=client.meta.region_name,
-            endpoint_url=endpoint_url,
-        ).register(client.meta.events)
+        pass
 
     def _register_s3express_events(
         self,
@@ -465,13 +452,7 @@ class ClientCreator:
         )
 
     def _inject_s3_input_parameters(self, params, context, **kwargs):
-        context['input_params'] = {}
-        inject_parameters = ('Bucket', 'Delete', 'Key', 'Prefix')
-        for inject_parameter in inject_parameters:
-            if inject_parameter in params:
-                context['input_params'][inject_parameter] = params[
-                    inject_parameter
-                ]
+        pass
 
     def _default_s3_presign_to_sigv2(self, signature_version, **kwargs):
         """
@@ -488,15 +469,7 @@ class ClientCreator:
 
         :return: 's3' if the request is an s3 presign request, None otherwise
         """
-        if signature_version.startswith('v4a'):
-            return
-
-        if signature_version.startswith('v4-s3express'):
-            return signature_version
-
-        for suffix in ['-query', '-presign-post']:
-            if signature_version.endswith(suffix):
-                return f's3{suffix}'
+        pass
 
     def _register_importexport_events(
         self,
@@ -532,7 +505,7 @@ class ClientCreator:
         )
 
     def _default_signer_to_sigv4(self, signature_version, **kwargs):
-        return 'v4'
+        pass
 
     def _get_client_args(
         self,
@@ -598,12 +571,7 @@ class ClientCreator:
             # We're accepting *args so that we can give a more helpful
             # error message than TypeError: _api_call takes exactly
             # 1 argument.
-            if args:
-                raise TypeError(
-                    f"{py_operation_name}() only accepts keyword arguments."
-                )
-            # The "self" in this scope is referring to the BaseClient.
-            return self._make_api_call(operation_name, kwargs)
+            pass
 
         _api_call.__name__ = str(py_operation_name)
 
@@ -980,20 +948,11 @@ class BaseClient:
 
     def _register_handlers(self):
         # Register the handler required to sign requests.
-        service_id = self.meta.service_model.service_id.hyphenize()
-        self.meta.events.register(
-            f"request-created.{service_id}", self._request_signer.handler
-        )
-        # Rebuild user agent string right before request is sent
-        # to ensure all registered features are included.
-        self.meta.events.register_last(
-            f"request-created.{service_id}",
-            self._user_agent_creator.rebuild_and_replace_user_agent_handler,
-        )
+        pass
 
     @property
     def _service_model(self):
-        return self.meta.service_model
+        pass
 
     @with_current_context()
     def _make_api_call(self, operation_name, api_params):
@@ -1344,13 +1303,7 @@ class BaseClient:
     @CachedProperty
     def waiter_names(self):
         """Returns a list of all available waiters."""
-        config = self._get_waiter_config()
-        if not config:
-            return []
-        model = waiter.WaiterModel(config)
-        # Waiter configs is a dict, we just want the waiter names
-        # which are the keys in the dict.
-        return [xform_name(name) for name in model.waiter_names]
+        pass
 
     @property
     def exceptions(self):
@@ -1402,23 +1355,23 @@ class ClientMeta:
 
     @property
     def service_model(self):
-        return self._service_model
+        pass
 
     @property
     def region_name(self):
-        return self._client_config.region_name
+        pass
 
     @property
     def endpoint_url(self):
-        return self._endpoint_url
+        pass
 
     @property
     def config(self):
-        return self._client_config
+        pass
 
     @property
     def method_to_api_mapping(self):
-        return self._method_to_api_mapping
+        pass
 
     @property
     def partition(self):
